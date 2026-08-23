@@ -1,0 +1,49 @@
+.footer {
+  border-top: 1px solid var(--stroke);
+  background: var(--bg-1);
+  padding: 2.2rem 0 2.6rem;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.4rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.nav {
+  display: flex;
+  gap: 1.4rem;
+}
+
+.nav a {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.nav a:hover {
+  color: var(--text-1);
+}
+
+.legal {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  max-width: 56rem;
+  line-height: 1.6;
+}
+
+.copy {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  margin-top: 0.5rem;
+}
