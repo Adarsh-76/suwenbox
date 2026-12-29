@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SuwenBox Privacy Shield",
-  "version": "1.0.0",
-  "description": "User-initiated, on-device summaries of resources used by the current page.",
+  "version": "1.1.0",
+  "description": "User-initiated, on-device resource scans and time-limited live observation for the selected page.",
   "permissions": ["activeTab", "scripting", "storage"],
   "optional_permissions": ["browsingData", "declarativeNetRequest"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],

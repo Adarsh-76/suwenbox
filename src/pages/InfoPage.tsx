@@ -12,9 +12,10 @@ const pages: Record<string, PageCopy> = {
   '/privacy-shield': {
     eyebrow: 'OPTIONAL BROWSER EXTENSION',
     title: 'SuwenBox Privacy Shield',
-    description: 'A user-triggered browser companion for local resource inspection, optional cleanup, and opt-in tracker blocking.',
+    description: 'A user-triggered browser companion for local resource inspection, time-limited live observation, optional cleanup, and opt-in tracker blocking.',
     sections: [
       { title: 'Resource report', body: 'Scan an HTTP(S) tab only after you press the scan button. The extension reduces resource URLs to hostnames in the page before returning them to the extension report.' },
+      { title: 'Live Scan', body: 'Select 30 seconds, 60 seconds, 2 minutes, or 5 minutes in the extension popup. The live observer uses Resource Timing and PerformanceObserver for that authorized tab only, separates loaded baseline resources from new events, and stops on user action, timeout, tab close, report close, or origin change. Logs remain in memory unless you export them.' },
       { title: 'Optional controls', body: 'Website cleanup requires an additional permission and per-action confirmation. Tracker blocking is off by default, uses local rules, may break websites, and can be disabled in the extension popup.' },
       { title: 'Limitations', body: 'A domain match is not proof that information was collected. The tracker list is incomplete, and local cleanup cannot erase data held by external companies.' },
     ],
@@ -24,8 +25,8 @@ const pages: Record<string, PageCopy> = {
     title: 'Current-tab tracker inspector',
     description: 'The public website cannot inspect other tabs. Install the optional extension to start a local scan on a selected page.',
     sections: [
-      { title: 'What the extension sees', body: 'Resource timing entries and page resource references are reduced to hostnames. Reports summarize counts, resource types, tracker categories, and potential small image resources.' },
-      { title: 'What it does not see', body: 'Credentials, form content, page text, cookie values, request bodies, authentication headers, or complete sensitive resource URLs are not included in extension reports.' },
+      { title: 'What the extension sees', body: 'Resource Timing entries and page resource references are reduced to hostnames. A Live Scan additionally observes new PerformanceObserver entries on one user-authorized tab for a selected duration. Reports summarize counts, resource types, tracker categories, and potential small image resources.' },
+      { title: 'What it does not see', body: 'Credentials, form content, page text, cookie values, request bodies, authentication headers, or complete sensitive resource URLs are not included in extension reports. Resource Timing is not a complete network request capture.' },
     ],
   },
   '/cleanup': {

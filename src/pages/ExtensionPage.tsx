@@ -4,7 +4,7 @@ const steps = [
   ['Download the ZIP', 'Save the extension package from this page and extract the downloaded archive.'],
   ['Open extension management', 'Visit chrome://extensions/, edge://extensions/, or brave://extensions/ in your browser.'],
   ['Load the unpacked extension', 'Enable Developer mode, choose Load unpacked, then select the extracted folder containing manifest.json.'],
-  ['Pin SuwenBox', 'Pin the extension from your browser toolbar. Open it on a website and start a scan when you choose.'],
+  ['Pin SuwenBox', 'Pin the extension from your browser toolbar. Start a quick scan or choose a live observation duration on a regular website tab.'],
 ]
 
 export default function ExtensionPage() {
@@ -14,7 +14,7 @@ export default function ExtensionPage() {
         <div>
           <p className="eyebrow">OPTIONAL BROWSER COMPANION</p>
           <h1>SuwenBox Privacy Shield</h1>
-          <p>Review resource hostnames on the active tab with a scan you start yourself.</p>
+          <p>Review resource hostnames on the active tab with a scan you start yourself, or observe new resource timing entries during a short live session.</p>
         </div>
         <a className="button button--primary" href="/downloads/suwenbox-privacy-shield.zip" download>
           <Icon name="download" size={17} /> Download extension ZIP
@@ -34,12 +34,13 @@ export default function ExtensionPage() {
       <section className="guide-section extension-details">
         <div className="card-heading"><div><p className="eyebrow">PERMISSIONS &amp; LIMITATIONS</p><h2>What the extension can access</h2></div></div>
         <div className="browser-guide-grid">
-          <article className="browser-guide"><span className="guide-check"><Icon name="scan" size={17} /></span><div><h3>activeTab + scripting</h3><p>Used only after you press Scan. The extension reads resource timing entries and resource element references in the active HTTP(S) tab. It does not capture request bodies, credentials, cookies, page text, or full URLs in its report.</p></div></article>
-          <article className="browser-guide"><span className="guide-check"><Icon name="lock" size={17} /></span><div><h3>storage</h3><p>A temporary report is held in extension session storage to open the detailed report. Persistent report storage is opt-in and keeps one minimized domain-level report locally. Clear it from the popup at any time.</p></div></article>
+          <article className="browser-guide"><span className="guide-check"><Icon name="scan" size={17} /></span><div><h3>activeTab + scripting</h3><p>Used after you choose a scan. Live mode observes Resource Timing and PerformanceObserver events in the selected tab for 30 seconds, 60 seconds, 2 minutes, or 5 minutes, and stops on cancellation, expiration, tab close, report close, or origin change. Results retain hostnames and types, not complete URLs, request bodies, credentials, cookies, or page text.</p></div></article>
+          <article className="browser-guide"><span className="guide-check"><Icon name="lock" size={17} /></span><div><h3>storage</h3><p>A temporary authorization handoff is removed when the live dashboard starts or closes. Live event logs remain in memory and are not saved automatically. Optional scan history can hold up to 50 minimized domain reports with a selected retention period.</p></div></article>
+          <article className="browser-guide"><span className="guide-check"><Icon name="shield" size={17} /></span><div><h3>Optional site controls</h3><p>Cache/cookie/site-data cleanup and declarativeNetRequest blocking are separate optional features and require user activation. They are not required for live monitoring. No additional permissions were added for Live Scan.</p></div></article>
         </div>
-        <p className="guide-caveat">Host matching compares exact hostnames; subdomains may appear separately. Known tracker results use a small bundled list of domain patterns, so matches can be incomplete and are not proof of tracking. Resource observations cannot establish what data was collected or retained. The extension does not block requests or clean website data.</p>
+        <p className="guide-caveat">Known tracker results use an incomplete local dataset and are not proof of tracking. Resource Timing and PerformanceObserver do not expose every network request. The website’s Deep Audit can inspect only the SuwenBox page itself; use the extension to observe a selected browser tab.</p>
       </section>
-      <p className="limitations-note"><Icon name="shield" size={16} /> Browser extension pages, internal browser pages, and other restricted tabs cannot be scanned. No browsing history, host permissions, remote code, network telemetry, or background monitoring is used.</p>
+      <p className="limitations-note"><Icon name="shield" size={16} /> Browser extension pages, internal browser pages, and other restricted tabs cannot be scanned. Live monitoring reuses `activeTab`, `scripting`, and `storage`; no browsing-history permission, remote code, network telemetry, or background monitoring is used.</p>
     </main>
   )
 }

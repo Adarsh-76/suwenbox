@@ -14,11 +14,18 @@ The current implementation includes:
 - A bundled extension ZIP produced by the website production build.
 - A feature-by-feature status, source, test, and limitation matrix in [PHASE2_COMPLETION.md](PHASE2_COMPLETION.md).
 
+## Phase 3 implementation
+
+- Website Quick Scan retains browser-exposed checks and adds a per-scan identifier, real start/end times, measured execution duration, and check counts.
+- Website Deep Audit combines browser-exposure checks with a local resource snapshot of the SuwenBox page, local classification, non-score exposure findings, actions, and opt-in in-memory comparison. The website cannot inspect another tab or query extension protection state.
+- Extension Live Scan is an explicit, selected-tab PerformanceObserver session with a Resource Timing baseline, 30-second to 5-minute duration, pause/resume/stop/cancel, session-only host-level events, category charts, timeline, connection map, filtering, and local exports.
+- Phase 3 source, test, and limitation status is tracked in [PHASE3_COMPLETION.md](PHASE3_COMPLETION.md).
+
 ## Remaining work and limits
 
 - The 20-service digital-footprint cleanup directory with verified official action links and optional per-service progress tracking is not implemented. No unverified account or deletion links should be added.
-- The extension dashboard does not provide a full set of tailored recommendations. Website-level dedicated pages for each tool and automated route/link tests are also outstanding.
-- Automated tests cover scanner classification, cleanup and blocker rule helpers, core tool functions, history retention, and ZIP structure. Real Chrome, Edge, and Brave permission, restricted-page, DNR, cleanup, accessibility, and mobile-device integration checks remain outstanding.
+- Website-level dedicated pages for each tool and automated route/link tests are outstanding.
+- Automated tests cover scanner classification, cleanup and blocker rule helpers, core tool functions, history retention, live session state and observer sanitization, and ZIP structure. Real Chrome, Edge, and Brave permission, restricted-page, navigation-stop, DNR, cleanup, accessibility, and mobile-device integration checks remain outstanding.
 - Tracker coverage is incomplete; list matches and categories can be false positives. The pinned upstream license page could not be fetched during the latest review, so verify the upstream terms before redistributing the extracted data.
 - Browser APIs vary. Local cleanup cannot remove data already retained by websites or other companies; blocking can break site features; blocked-request counts are not available under the current permission set.
 - Store publication, deployment, and device-level accessibility testing are not performed by this repository build.

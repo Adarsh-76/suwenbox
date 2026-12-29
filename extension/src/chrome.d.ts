@@ -17,12 +17,17 @@ interface ExtensionStorageArea {
 declare const chrome: {
   tabs: {
     query(query: { active: boolean; currentWindow: boolean }, callback: (tabs: ExtensionTab[]) => void): void
-    create(properties: { url: string }): void
+    get(tabId: number, callback: (tab: ExtensionTab) => void): void
+    create(properties: { url: string }, callback?: (tab: ExtensionTab) => void): void
+    onUpdated: { addListener(callback: (tabId: number, changeInfo: { url?: string }, tab: ExtensionTab) => void): void }
+    onRemoved: { addListener(callback: (tabId: number) => void): void }
   }
   scripting: {
     executeScript<T>(injection: {
       target: { tabId: number }
-      func: () => T
+      func: (...args: never[]) => T
+      args?: unknown[]
+      world?: 'ISOLATED' | 'MAIN'
     }, callback: (results: ScriptResult<T>[]) => void): void
   }
   browsingData: {

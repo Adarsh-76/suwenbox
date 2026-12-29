@@ -118,6 +118,40 @@ h1, h2, h3 { letter-spacing: -.035em; line-height: 1.18; }
 .scan-empty > p:not(.eyebrow) { max-width: 475px; margin-top: .55rem; color: var(--muted); font-size: .84rem; }
 .scan-note { display: flex; align-items: center; gap: .5rem; margin-top: 1.7rem; color: var(--quiet); font-size: .72rem; }
 .scan-note svg { color: var(--accent); }
+.scan-running-state { margin-top: 1rem; color: var(--accent); font-size: .78rem; }
+.scan-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin: 1rem 0; }
+.scan-mode-card { display: flex; min-height: 220px; flex-direction: column; align-items: flex-start; padding: 1.1rem; background: var(--surface); border: 1px solid var(--stroke); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.scan-mode-card h2 { margin-top: .45rem; font-size: 1.12rem; }
+.scan-mode-card p:not(.eyebrow) { margin: .6rem 0 1rem; color: var(--muted); font-size: .78rem; line-height: 1.6; }
+.scan-mode-card .button { margin-top: auto; }
+.verification-panel, .deep-audit-panel { margin-top: 1rem; padding: 1.2rem; background: var(--surface); border: 1px solid var(--stroke); border-radius: var(--radius-md); }
+.verification-panel h2, .deep-audit-panel h2 { margin-bottom: .8rem; font-size: 1.1rem; }
+.verification-panel dl { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1rem; font-size: .76rem; }
+.verification-panel dt { color: var(--quiet); }
+.verification-panel dd { margin: 0; overflow-wrap: anywhere; }
+.deep-module-list { display: grid; gap: .55rem; margin: 1rem 0; padding-left: 1.3rem; }
+.module-state { padding: .65rem .75rem; background: var(--surface-soft); border: 1px solid var(--stroke); border-radius: 9px; }
+.module-state > strong { font-size: .8rem; }
+.module-state > span { float: right; color: var(--accent); font-size: .68rem; text-transform: capitalize; }
+.module-state > p { margin-top: .2rem; color: var(--muted); font-size: .72rem; }
+.module-state--failed { border-color: var(--danger); }
+.module-state--unsupported { opacity: .75; }
+.deep-audit-panel h3 { margin: 1.1rem 0 .6rem; font-size: .92rem; }
+.deep-counts { margin: .7rem 0; color: var(--muted); font-size: .8rem; }
+.deep-counts strong { color: var(--accent); }
+.audit-findings { display: grid; gap: .6rem; }
+.audit-finding { padding: .8rem; background: var(--surface-soft); border: 1px solid var(--stroke); border-radius: 10px; }
+.audit-finding h4 { font-size: .8rem; }
+.audit-finding > p { margin-top: .35rem; color: var(--muted); font-size: .73rem; }
+.audit-finding details { margin-top: .45rem; color: var(--muted); font-size: .72rem; }
+.audit-finding summary { color: var(--accent); cursor: pointer; }
+.audit-finding details p { margin-top: .3rem; }
+.classification { padding: .15rem .45rem; border: 1px solid var(--stroke); border-radius: 99px; color: var(--muted); font-size: .63rem; text-transform: capitalize; }
+.classification--moderate-concern { color: var(--warning); }
+.classification--high-concern { color: var(--danger); }
+.classification--informational { color: var(--accent); }
+.comparison-option { display: flex; align-items: flex-start; gap: .5rem; margin: .8rem 0; color: var(--muted); font-size: .76rem; }
+.comparison-option input { accent-color: var(--accent); }
 .loading-track { width: min(260px, 85%); height: 3px; margin-top: 1.3rem; overflow: hidden; background: var(--surface-raised); border-radius: 99px; }
 .loading-track span { display: block; width: 38%; height: 100%; background: var(--accent); border-radius: inherit; animation: loading-slide 1.1s ease-in-out infinite; }
 .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; margin-top: 1rem; }
@@ -263,6 +297,9 @@ h1, h2, h3 { letter-spacing: -.035em; line-height: 1.18; }
   .account-steps { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 720px) {
+  .scan-modes { grid-template-columns: 1fr; }
+  .scan-mode-card { min-height: 0; }
+  .scan-mode-card .button { margin-top: .2rem; }
   :root { --topbar-height: 64px; }
   .topbar { padding-inline: 1rem; }
   .topnav { gap: .7rem; }

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'" />
+    <title>Live privacy scan · SuwenBox</title>
+    <link rel="stylesheet" href="live.css" />
+  </head>
+  <body>
+    <main>
+      <header class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SuwenBox</strong><small>Live resource observation</small></span>
+      </header>
+      <section class="monitor-card">
+        <p class="eyebrow">USER-AUTHORIZED TAB ONLY</p>
+        <h1 id="target-domain">Checking selected website…</h1>
+        <p id="state-message" role="status" aria-live="polite">Starting the PerformanceObserver on the selected tab.</p>
+        <div class="scan-line" aria-hidden="true"><span id="activity-indicator"></span></div>
+        <div class="timer-row">
+          <div><span>Active elapsed</span><strong id="elapsed">00:00</strong></div>
+          <div><span>Remaining</span><strong id="remaining">00:00</strong></div>
+          <div><span>Live events</span><strong id="event-count">0</strong></div>
+        </div>
+        <div class="controls">
+          <button id="pause" type="button">Pause monitoring</button>
+          <button id="resume" type="button" disabled>Resume monitoring</button>
+          <button id="stop" type="button">Stop monitoring</button>
+          <button id="cancel" class="secondary" type="button">Cancel scan</button>
+        </div>
+        <p class="privacy-note">The initial page-load resource timing entries are labeled baseline. New entries are labeled live and observed only while monitoring is running. Reports keep hostnames and types, not full URLs. Activity is held in memory for this page session and is not saved automatically.</p>
+      </section>
+
+      <section class="summary" aria-label="Observed resource totals">
+        <article><span>Baseline + live resources</span><strong id="total-resources">0</strong></article>
+        <article><span>Baseline + live third-party domains</span><strong id="external-domains">0</strong></article>
+        <article><span>Baseline + live tracker matches</span><strong id="tracker-matches">0</strong></article>
+        <article><span>Protection status</span><strong id="protection">Loading</strong></article>
+      </section>
+
+      <section class="panel">
+        <h2>Resource activity timeline</h2>
+        <p id="idle-message" class="privacy-note">No new resource activity observed during this interval.</p>
+        <div id="timeline" class="timeline" role="img" aria-label="Resource event counts grouped by observed minute"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Third-party category distribution · baseline + live</h2>
+        <div id="category-chart" class="chart"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Live-observed connection map</h2>
+        <p class="privacy-note">Connections show only the selected page and new hostnames observed during active monitoring. Baseline resources are excluded here. No relationships between external domains are inferred.</p>
+        <div class="network"><svg id="network" viewBox="0 0 800 420" role="img" aria-label="Observed page-to-resource-host connections"></svg></div>
+        <div id="recent-domains" class="recent"></div>
+      </section>
+
+      <section class="panel">
+        <details open>
+          <summary>Live activity log</summary>
+          <div class="log-controls">
+            <label>Search hostnames <input id="log-search" type="search" autocomplete="off" /></label>
+            <label>Category
+              <select id="log-category">
+                <option value="all">All categories</option>
+                <option value="advertising">Advertising</option><option value="analytics">Analytics</option>
+                <option value="social">Social</option><option value="tracking">Known tracker</option>
+                <option value="first-party">First party</option><option value="third-party">Other third party</option>
+              </select>
+            </label>
+            <label>Sort timestamp
+              <select id="log-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+            </label>
+          </div>
+          <div class="controls">
+            <button id="pause-display" class="secondary" type="button">Pause display</button>
+            <button id="clear-log" class="secondary" type="button">Clear session log</button>
+            <button id="export-csv" class="secondary" type="button">Export CSV</button>
+            <button id="export-json" class="secondary" type="button">Export JSON</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Host</th><th>Type</th><th>Party</th><th>Category</th><th>Source &amp; explanation</th><th>Recommended action</th></tr></thead><tbody id="activity-rows"></tbody></table></div>
+        </details>
+      </section>
+      <section class="panel">
+        <h2>Scan verification</h2>
+        <dl id="verification"></dl>
+        <h3>How we detected this</h3>
+        <p class="privacy-note">Resource Timing API baseline plus PerformanceObserver entries in the selected page's isolated extension context; local bundled tracker classification dataset. Timing access can be limited by the site, resource type, browser, or timing-buffer limits. This is not a record of every network request and does not prove data collection.</p>
+      </section>
+      <p class="privacy-note">If this tab navigates to a different origin, monitoring stops. Closing this report ends the observer. No request bodies, credentials, cookies, headers, page text, or complete resource URLs are collected.</p>
+    </main>
+    <script type="module" src="src/live.js"></script>
+  </body>
+</html>

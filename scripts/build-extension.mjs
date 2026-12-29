@@ -94,7 +94,7 @@ export async function buildExtension() {
   execFileSync(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'), '--project', join(source, 'tsconfig.json'), '--noEmit'], { cwd: root, stdio: 'inherit' })
   await esbuildBuild({
     absWorkingDir: root,
-    entryPoints: [join(source, 'src', 'popup.ts'), join(source, 'src', 'dashboard.ts')],
+    entryPoints: [join(source, 'src', 'popup.ts'), join(source, 'src', 'dashboard.ts'), join(source, 'src', 'live.ts')],
     outdir: join(build, 'src'),
     bundle: true,
     format: 'esm',
@@ -102,7 +102,7 @@ export async function buildExtension() {
     target: 'chrome120',
   })
 
-  for (const file of ['manifest.json', 'popup.html', 'popup.css', 'dashboard.html', 'dashboard.css', 'THIRD_PARTY_NOTICES.txt']) {
+  for (const file of ['manifest.json', 'popup.html', 'popup.css', 'dashboard.html', 'dashboard.css', 'live.html', 'live.css', 'THIRD_PARTY_NOTICES.txt']) {
     const content = readFileSync(join(source, file))
     const manifest = file === 'manifest.json' ? JSON.parse(content.toString('utf8')) : undefined
     if (manifest && (manifest.manifest_version !== 3 || !manifest.action?.default_popup)) {
@@ -122,7 +122,7 @@ export async function buildExtension() {
   }
 
   const files = collectFiles(build)
-  if (!files.some(([name]) => name === 'manifest.json') || !files.some(([name]) => name === 'src/popup.js')) {
+  if (!files.some(([name]) => name === 'manifest.json') || !files.some(([name]) => name === 'src/popup.js') || !files.some(([name]) => name === 'src/live.js')) {
     throw new Error('Extension archive is missing its manifest or compiled popup.')
   }
   mkdirSync(outputDirectory, { recursive: true })

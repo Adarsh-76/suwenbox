@@ -10,6 +10,7 @@ import {
   type ProtectionCategory,
 } from './blocker.js'
 import { pruneReports, retainReports } from './history.js'
+import { createLiveSession } from './liveScan.js'
 
 const domainElement = document.querySelector<HTMLElement>('#site-domain')!
 const scanButton = document.querySelector<HTMLButtonElement>('#scan-button')!
@@ -22,6 +23,45 @@ let latestReport: PageReport | undefined
 let selectedOrigin: string | undefined
 let allowlist: string[] = []
 let activeProtectionCategories: ProtectionCategory[] = []
+
+document.querySelector<HTMLButtonElement>('#start-live')!.addEventListener('click', () => {
+  const status = document.querySelector<HTMLElement>('#live-status')!
+  const duration = Number(document.querySelector<HTMLSelectElement>('#live-duration')!.value)
+  const button = document.querySelector<HTMLButtonElement>('#start-live')!
+  button.disabled = true
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const tab = tabs[0]
+    if (!tab?.id || !tab.url) {
+      status.textContent = 'No authorized website tab is available. Open a regular HTTP(S) page and start monitoring again.'
+      button.disabled = false
+      return
+    }
+    let session
+    try {
+      session = createLiveSession(tab.id, tab.url, duration)
+    } catch {
+      status.textContent = 'Live monitoring requires a regular HTTP(S) page and a supported observation duration.'
+      button.disabled = false
+      return
+    }
+    chrome.storage.session.set({ liveSession: session }, () => {
+      if (chrome.runtime.lastError) {
+        status.textContent = chrome.runtime.lastError.message ?? 'Could not initialize a temporary live session.'
+        button.disabled = false
+        return
+      }
+      chrome.tabs.create({ url: chrome.runtime.getURL('live.html') }, () => {
+        if (chrome.runtime.lastError) {
+          void chrome.storage.session.remove(['liveSession'])
+          status.textContent = chrome.runtime.lastError.message ?? 'Could not open the live monitoring dashboard.'
+          button.disabled = false
+        } else {
+          status.textContent = 'Live monitoring dashboard opened for the selected tab.'
+        }
+      })
+    })
+  })
+})
 
 function renderReport(report: PageReport) {
   latestReport = report

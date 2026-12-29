@@ -9,6 +9,7 @@ Please report suspected vulnerabilities privately to the repository owner throug
 - Website response headers set a Content Security Policy, frame restrictions, MIME sniffing protection, referrer policy, HSTS, and a restrictive Permissions Policy.
 - Website and extension avoid remote executable code, `eval`, analytics, and server-side handling of private data.
 - Extension requires `activeTab`, `scripting`, and `storage`; browsing-data, exact-site host access, and declarativeNetRequest are optional and requested only when the user activates those controls.
+- Live observation uses only the selected tab ID authorized by the extension action, and the observed origin is revalidated before polling. It stops on cross-origin navigation, selected-tab close, duration expiry, explicit stop/cancel, and report-page close. The injected PerformanceObserver stores only host, initiator type, and timestamp; it does not retain request URLs, headers, bodies, or page text.
 - Cleanup validates and revalidates an exact active HTTP(S) origin, passes only that origin and checked data types to `browsingData.remove`, and excludes history, passwords, and bookmarks.
 - Blocking is off by default, uses locally bundled dynamic rules in a reserved extension rule-ID range, and has an immediate disable control and per-site initiator exceptions.
 - Extension UI renders observed values with text nodes, not HTML injection.
@@ -16,4 +17,4 @@ Please report suspected vulnerabilities privately to the repository owner throug
 
 ## Limitations
 
-The extension's resource list is observational and cannot establish data collection or retention. The pinned EasyPrivacy list and category mappings are incomplete and may cause breakage; classification findings can be false positives. No blocked-request count is shown because the extension does not request the additional feedback permission. Browser-restricted pages cannot be scanned. Local cleanup cannot erase external-company records. See [the Phase 2 checklist](PHASE2_COMPLETION.md) for remaining product gaps.
+The extension's resource list is observational and cannot establish data collection or retention. The pinned EasyPrivacy list and category mappings are incomplete and may cause breakage; classification findings can be false positives. Resource Timing/PerformanceObserver may omit resources or expose limited entries; live scans are not complete network captures. No blocked-request count is shown because the extension does not request the additional feedback permission. Browser-restricted pages cannot be scanned. Local cleanup cannot erase external-company records. Automated tests do not substitute for real-browser runtime validation; see [the Phase 2](PHASE2_COMPLETION.md) and [Phase 3](PHASE3_COMPLETION.md) checklists.

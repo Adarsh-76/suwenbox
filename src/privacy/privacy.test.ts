@@ -88,6 +88,10 @@ test('privacy scan reports browser-exposed signals and never prompts for sensiti
   try {
     const scan = await runPrivacyScan()
     const checks = new Map(scan.checks.map((item) => [item.id, item]))
+    assert.match(scan.scanId, /^[0-9a-f-]{36}$/i)
+    assert.ok(Date.parse(scan.startedAt) <= Date.parse(scan.completedAt))
+    assert.ok(Number.isFinite(scan.durationMs) && scan.durationMs >= 0)
+    assert.equal(scan.checks.length, 30)
     assert.equal(checks.get('user-agent')?.value, globals.navigator.userAgent)
     assert.equal(checks.get('available-screen')?.value, '1900 × 1040')
     assert.equal(checks.get('pixel-ratio')?.value, '2')

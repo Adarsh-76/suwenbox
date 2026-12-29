@@ -13,7 +13,10 @@ export interface PrivacyCheck {
 }
 
 export interface PrivacyScan {
+  scanId: string
+  startedAt: string
   completedAt: string
+  durationMs: number
   checks: PrivacyCheck[]
 }
 
@@ -141,6 +144,8 @@ function operatingSystem(nav: ExtendedNavigator): string {
 }
 
 export async function runPrivacyScan(): Promise<PrivacyScan> {
+  const startedClock = performance.now()
+  const startedAt = new Date().toISOString()
   const nav = navigator as ExtendedNavigator
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const browser = detectBrowser(nav.userAgent)
@@ -337,5 +342,11 @@ export async function runPrivacyScan(): Promise<PrivacyScan> {
     }
   }
 
-  return { completedAt: new Date().toISOString(), checks }
+  return {
+    scanId: crypto.randomUUID(),
+    startedAt,
+    completedAt: new Date().toISOString(),
+    durationMs: performance.now() - startedClock,
+    checks,
+  }
 }
