@@ -1,59 +1,50 @@
-/* SuwenBox design tokens — the single source of visual truth.
-   Change a value here, it changes everywhere. */
-
 :root {
-  /* ——— Surfaces ——— */
-  --bg-0: #0c0b09; /* page: warm near-black */
-  --bg-1: #141210; /* raised surface */
-  --bg-2: #1c1a17; /* highest surface */
-  --surface-glass: rgb(255 255 255 / 4%);
-  --stroke: rgb(255 255 255 / 8%);
-  --stroke-strong: rgb(255 255 255 / 16%);
+  color-scheme: dark;
+  --bg: #080d0b;
+  --bg-raised: #0c1410;
+  --surface: #101a15;
+  --surface-raised: #14211a;
+  --surface-soft: rgb(255 255 255 / 2.5%);
+  --stroke: rgb(205 229 214 / 9%);
+  --stroke-strong: rgb(205 229 214 / 15%);
+  --text: #edf5ef;
+  --muted: #9eafa3;
+  --quiet: #6f8276;
+  --accent: #65d9a1;
+  --accent-strong: #91edbd;
+  --accent-dim: rgb(101 217 161 / 11%);
+  --accent-ink: #07140d;
+  --success: #65d9a1;
+  --warning: #e7bd77;
+  --danger: #ee837f;
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-card: 0 16px 42px rgb(0 0 0 / 16%);
+  --container: 1160px;
+  --topbar-height: 72px;
+  --motion: 180ms ease;
+}
 
-  /* ——— Text ——— */
-  --text-1: #f1eee7; /* primary: warm off-white */
-  --text-2: #b6b0a4; /* secondary */
-  --text-3: #827c70; /* tertiary / captions */
-
-  /* ——— Accent: “lantern” amber (the projector light) ——— */
-  --accent: #e2ad62;
-  --accent-strong: #efc57f;
-  --accent-ink: #221809; /* text placed on amber */
-  --accent-dim: rgb(226 173 98 / 13%);
-
-  /* ——— Semantic states ——— */
-  --success: #83bb93;
-  --warning: #e08a52;
-  --error: #e2766a;
-
-  /* ——— Radii ——— */
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 22px;
-  --r-xl: 30px;
-
-  /* ——— Depth: layered soft shadows + a 1px top-light inset ——— */
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 22%);
-  --shadow-2: 0 2px 4px rgb(0 0 0 / 45%), 0 14px 36px rgb(0 0 0 / 34%);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 4%);
-
-  /* ——— Glass: used sparingly (navbar + one focal card) ——— */
-  --blur-glass: saturate(1.35) blur(14px);
-
-  /* ——— Type ——— */
-  --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fs-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.82rem);
-  --fs-sm: clamp(0.88rem, 0.84rem + 0.2vw, 0.95rem);
-  --fs-md: clamp(1rem, 0.95rem + 0.3vw, 1.1rem);
-  --fs-lg: clamp(1.15rem, 1.05rem + 0.5vw, 1.35rem);
-  --fs-xl: clamp(1.4rem, 1.2rem + 1vw, 1.8rem);
-  --fs-2xl: clamp(1.8rem, 1.4rem + 2vw, 2.7rem);
-  --fs-hero: clamp(2.3rem, 1.5rem + 4vw, 4rem);
-
-  /* ——— Layout & motion ——— */
-  --container: 1140px;
-  --gutter: clamp(1rem, 3vw, 2rem);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-1: 0.18s;
-  --dur-2: 0.45s;
+.app--light {
+  color-scheme: light;
+  --bg: #f5f8f6;
+  --bg-raised: #ffffff;
+  --surface: #ffffff;
+  --surface-raised: #f0f6f2;
+  --surface-soft: rgb(17 43 29 / 3%);
+  --stroke: rgb(17 43 29 / 10%);
+  --stroke-strong: rgb(17 43 29 / 17%);
+  --text: #15241b;
+  --muted: #52665a;
+  --quiet: #718077;
+  --accent: #138451;
+  --accent-strong: #087448;
+  --accent-dim: rgb(19 132 81 / 9%);
+  --accent-ink: #ffffff;
+  --success: #138451;
+  --warning: #986117;
+  --danger: #b83535;
+  --shadow-card: 0 16px 42px rgb(17 43 29 / 8%);
 }
