@@ -4,27 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#0c0b09" />
+    <meta name="theme-color" content="#080d0b" />
     <meta
       name="description"
-      content="SuwenBox — a calm, fast way to discover anime, films and series, with honest language labels, real episode counts and playback that resumes itself."
+      content="SuwenBox — discover what your browser reveals about you with a free, private browser scan and practical privacy tools."
     />
-    <title>SuwenBox — Every story, in your language</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="color-scheme" content="dark light" />
+    <title>SuwenBox — Discover your browser footprint</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script type="module">
-      // Android-only development: append ?debug to any URL for an on-page console (Eruda).
-      if (new URLSearchParams(location.search).has('debug')) {
-        import('https://esm.sh/eruda').then(({ default: eruda }) => eruda.init())
-      }
-    </script>
   </body>
 </html>
