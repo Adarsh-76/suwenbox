@@ -1,4 +1,15 @@
-import { analyzeResources, readPageResources, type PageReport } from './scanner.js'
+import { analyzeResources, createPrivacyRecommendations, readPageResources, type PageReport } from './scanner.js'
+import { selectedCleanupTypes, validateCleanupOrigin, type CleanupCategory } from './cleanup.js'
+import {
+  buildBlockingRules,
+  protectionCategories,
+  protectionRuleIdEnd,
+  protectionRuleIdStart,
+  rulesForDisabledProtection,
+  validateAllowlistDomain,
+  type ProtectionCategory,
+} from './blocker.js'
+import { pruneReports, retainReports } from './history.js'
 
 const domainElement = document.querySelector<HTMLElement>('#site-domain')!
 const scanButton = document.querySelector<HTMLButtonElement>('#scan-button')!
@@ -6,7 +17,11 @@ const statusElement = document.querySelector<HTMLElement>('#status')!
 const resultsElement = document.querySelector<HTMLElement>('#results')!
 const domainList = document.querySelector<HTMLUListElement>('#domain-list')!
 const reportInput = document.querySelector<HTMLInputElement>('#save-report')!
+const retentionSelect = document.querySelector<HTMLSelectElement>('#retention-days')!
 let latestReport: PageReport | undefined
+let selectedOrigin: string | undefined
+let allowlist: string[] = []
+let activeProtectionCategories: ProtectionCategory[] = []
 
 function renderReport(report: PageReport) {
   latestReport = report
@@ -14,6 +29,13 @@ function renderReport(report: PageReport) {
   document.querySelector('#resource-count')!.textContent = String(report.totalResources)
   document.querySelector('#external-count')!.textContent = String(report.domains.filter((item) => item.kind !== 'first-party').length)
   document.querySelector('#tracker-count')!.textContent = String(report.domains.filter((item) => item.kind === 'known-tracker').length)
+  const recommendations = document.querySelector<HTMLUListElement>('#recommendations')!
+  recommendations.replaceChildren()
+  for (const text of createPrivacyRecommendations(report)) {
+    const item = document.createElement('li')
+    item.textContent = text
+    recommendations.append(item)
+  }
   domainList.replaceChildren()
 
   for (const item of report.domains) {
@@ -35,11 +57,283 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     return
   }
   try {
-    domainElement.textContent = new URL(tab.url).hostname || 'Restricted browser page'
+    const url = new URL(tab.url)
+    domainElement.textContent = url.hostname || 'Restricted browser page'
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      selectedOrigin = url.origin
+      document.querySelector<HTMLElement>('#cleanup-origin')!.textContent = selectedOrigin
+      document.querySelector<HTMLFieldSetElement>('#cleanup-options')!.disabled = false
+      document.querySelector<HTMLButtonElement>('#cleanup-button')!.disabled = false
+    } else {
+      document.querySelector<HTMLElement>('#cleanup-origin')!.textContent = 'Restricted browser page'
+    }
   } catch {
     domainElement.textContent = 'Restricted browser page'
     statusElement.textContent = 'Browser and extension pages cannot be scanned.'
   }
+})
+
+document.querySelector<HTMLButtonElement>('#cleanup-button')!.addEventListener('click', () => {
+  const status = document.querySelector<HTMLElement>('#cleanup-status')!
+  const options = document.querySelectorAll<HTMLInputElement>('[data-cleanup]')
+  const selection = Object.fromEntries([...options].map((input) => [input.dataset.cleanup!, input.checked])) as Record<CleanupCategory, boolean>
+  const dataTypes = selectedCleanupTypes(selection)
+  const categories = Object.keys(dataTypes)
+  if (!selectedOrigin || categories.length === 0) {
+    status.textContent = 'Choose at least one supported data category for the displayed website origin.'
+    return
+  }
+
+  const permissionPattern = `${new URL(selectedOrigin).protocol}//${new URL(selectedOrigin).host}/*`
+  const originToClean = selectedOrigin
+  chrome.permissions.request({ permissions: ['browsingData'], origins: [permissionPattern] }, (granted) => {
+    if (chrome.runtime.lastError) {
+      status.textContent = chrome.runtime.lastError.message ?? 'The browser could not grant cleanup permission.'
+      return
+    }
+    if (!granted) {
+      status.textContent = 'Cleanup permission was not granted; no website data was changed.'
+      return
+    }
+
+    const consequence = [
+      `Website origin: ${originToClean}`,
+      `Selected data: ${categories.join(', ')}`,
+      'This may log you out or remove unsaved website data.',
+      selection.cookies ? 'Cookie deletion may affect related subdomains or sessions.' : '',
+      'Passwords, bookmarks, and browsing history are not included.',
+      'Continue with cleanup?',
+    ].filter(Boolean).join('\n')
+    if (!window.confirm(consequence)) {
+      status.textContent = 'Cleanup cancelled. No site data was removed. Optional permissions can be removed in browser extension settings.'
+      return
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const current = tabs[0]?.url
+      if (!current || validateCleanupOrigin(originToClean, current) !== originToClean) {
+        status.textContent = 'Cleanup stopped because the selected website changed. No cleanup was performed.'
+        return
+      }
+
+      const successful: string[] = []
+      const failed: string[] = []
+      let index = 0
+      const runNext = () => {
+        if (index >= categories.length) {
+          status.textContent = [
+            successful.length ? `Removed: ${successful.join(', ')}.` : '',
+            failed.length ? `Failed: ${failed.join(', ')}.` : '',
+            'Only the explicitly selected origin was targeted.',
+          ].filter(Boolean).join(' ')
+          return
+        }
+        chrome.tabs.query({ active: true, currentWindow: true }, (activeTabs) => {
+          if (!activeTabs[0]?.url || validateCleanupOrigin(originToClean, activeTabs[0].url) !== originToClean) {
+            failed.push(...categories.slice(index).map((category) => `${category} (site changed; not attempted)`))
+            index = categories.length
+            runNext()
+            return
+          }
+          const category = categories[index++]
+          status.textContent = `Cleaning ${category} for ${originToClean}…`
+          chrome.browsingData.remove({ origins: [originToClean] }, { [category]: true }, () => {
+            if (chrome.runtime.lastError) failed.push(`${category} (${chrome.runtime.lastError.message ?? 'browser error'})`)
+            else successful.push(category)
+            runNext()
+          })
+        })
+      }
+      runNext()
+    })
+  })
+})
+
+chrome.storage.local.get(['historyEnabled', 'historyRetentionDays'], (settings) => {
+  reportInput.checked = settings.historyEnabled === true
+  retentionSelect.disabled = !reportInput.checked
+  const retentionDays = [7, 30, 90].includes(Number(settings.historyRetentionDays))
+    ? String(settings.historyRetentionDays)
+    : '30'
+  retentionSelect.value = retentionDays
+})
+
+reportInput.addEventListener('change', () => {
+  retentionSelect.disabled = !reportInput.checked
+  chrome.storage.local.set({ historyEnabled: reportInput.checked })
+})
+
+retentionSelect.addEventListener('change', () => {
+  if ([7, 30, 90].includes(Number(retentionSelect.value))) {
+    chrome.storage.local.set({ historyRetentionDays: Number(retentionSelect.value) })
+  }
+})
+
+const protectionStatus = document.querySelector<HTMLElement>('#protection-status')!
+const protectionInputs = document.querySelectorAll<HTMLInputElement>('[data-protection]')
+const allowlistItems = document.querySelector<HTMLUListElement>('#allowlist-items')!
+
+function selectedProtectionCategories(): ProtectionCategory[] {
+  return [...protectionInputs]
+    .filter((input) => input.checked)
+    .map((input) => input.dataset.protection)
+    .filter((category): category is ProtectionCategory => protectionCategories.includes(category as ProtectionCategory))
+}
+
+function renderAllowlist() {
+  allowlistItems.replaceChildren()
+  for (const domain of allowlist) {
+    const row = document.createElement('li')
+    const name = document.createElement('span')
+    const remove = document.createElement('button')
+    name.textContent = domain
+    remove.className = 'secondary'
+    remove.type = 'button'
+    remove.textContent = 'Remove'
+    remove.setAttribute('aria-label', `Remove ${domain} protection exception`)
+    remove.addEventListener('click', () => {
+      allowlist = allowlist.filter((item) => item !== domain)
+      chrome.storage.local.set({ protectionAllowlist: allowlist })
+      renderAllowlist()
+      if (activeProtectionCategories.length) applyProtection(activeProtectionCategories, allowlist, true)
+    })
+    row.append(name, remove)
+    allowlistItems.append(row)
+  }
+}
+
+function applyProtection(categories: ProtectionCategory[], exceptions: string[], enabled: boolean) {
+  chrome.permissions.contains({ permissions: ['declarativeNetRequest'] }, (permissionGranted) => {
+    if (!permissionGranted) {
+      if (enabled) {
+        protectionStatus.textContent = 'Grant the optional blocking permission before enabling protection.'
+        return
+      }
+      activeProtectionCategories = []
+      chrome.storage.local.set({ protectionEnabled: false, protectionCategories: categories, protectionAllowlist: exceptions })
+      protectionStatus.textContent = 'Protection is off. No SuwenBox blocking rules are enabled.'
+      return
+    }
+    chrome.declarativeNetRequest.getDynamicRules((existing) => {
+      if (chrome.runtime.lastError) {
+        protectionStatus.textContent = chrome.runtime.lastError.message ?? 'Could not read protection rules.'
+        return
+      }
+      const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
+      const addRules = enabled ? buildBlockingRules(categories, exceptions) : []
+      chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules }, () => {
+        if (chrome.runtime.lastError) {
+          protectionStatus.textContent = chrome.runtime.lastError.message ?? 'The browser could not update local protection rules.'
+          return
+        }
+        activeProtectionCategories = enabled ? [...categories] : []
+        chrome.storage.local.set({
+          protectionEnabled: enabled,
+          protectionCategories: categories,
+          protectionAllowlist: exceptions,
+        })
+        protectionStatus.textContent = enabled
+          ? `Protection enabled: ${addRules.length} local rules configured. This is a rule count, not a blocked-request count.`
+          : 'Protection is off. No SuwenBox blocking rules are enabled.'
+      })
+    })
+  })
+}
+
+chrome.storage.local.get(['scanHistory', 'historyRetentionDays'], (stored) => {
+  if (!Array.isArray(stored.scanHistory)) return
+  const retentionDays = [7, 30, 90].includes(Number(stored.historyRetentionDays))
+    ? Number(stored.historyRetentionDays)
+    : 30
+  chrome.storage.local.set({ scanHistory: pruneReports(stored.scanHistory, retentionDays) })
+})
+
+chrome.storage.local.get(['protectionEnabled', 'protectionCategories', 'protectionAllowlist'], (settings) => {
+  const configuredCategories = Array.isArray(settings.protectionCategories)
+    ? settings.protectionCategories.filter((value): value is ProtectionCategory => protectionCategories.includes(value as ProtectionCategory))
+    : []
+  allowlist = Array.isArray(settings.protectionAllowlist)
+    ? settings.protectionAllowlist.filter((value): value is string => typeof value === 'string').map(validateAllowlistDomain).filter((value): value is string => Boolean(value))
+    : []
+  activeProtectionCategories = []
+  for (const input of protectionInputs) input.checked = configuredCategories.includes(input.dataset.protection as ProtectionCategory)
+  renderAllowlist()
+  chrome.permissions.contains({ permissions: ['declarativeNetRequest'] }, (permissionGranted) => {
+    if (!permissionGranted) {
+      protectionStatus.textContent = 'Protection is off by default. Blocking permission has not been requested.'
+      return
+    }
+    chrome.declarativeNetRequest.getDynamicRules((rules) => {
+      if (chrome.runtime.lastError) {
+        protectionStatus.textContent = 'The browser could not read protection status.'
+        return
+      }
+      const activeCount = rules.filter(({ id }) => id >= protectionRuleIdStart && id < protectionRuleIdEnd).length
+      if (activeCount) {
+        activeProtectionCategories = configuredCategories
+        protectionStatus.textContent = `Protection active: ${activeCount} local rules configured. Blocked-request counts are not available.`
+        return
+      }
+      if (settings.protectionEnabled === true) {
+        protectionStatus.textContent = 'Protection was configured but no rules are active; use Enable / apply to restore them.'
+        activeProtectionCategories = []
+        return
+      }
+      protectionStatus.textContent = 'Protection is off by default.'
+    })
+  })
+})
+
+document.querySelector<HTMLButtonElement>('#add-allowlist')!.addEventListener('click', () => {
+  const input = document.querySelector<HTMLInputElement>('#allowlist-domain')!
+  const domain = validateAllowlistDomain(input.value)
+  if (!domain) {
+    protectionStatus.textContent = 'Enter a valid registrable domain such as example.com.'
+    return
+  }
+  if (!allowlist.includes(domain)) allowlist = [...allowlist, domain]
+  input.value = ''
+  chrome.storage.local.set({ protectionAllowlist: allowlist }, () => {
+    renderAllowlist()
+    protectionStatus.textContent = `Exception saved for ${domain} and its subdomains.`
+    if (activeProtectionCategories.length) applyProtection(activeProtectionCategories, allowlist, true)
+  })
+})
+
+document.querySelector<HTMLButtonElement>('#enable-protection')!.addEventListener('click', () => {
+  const categories = selectedProtectionCategories()
+  if (!categories.length) {
+    protectionStatus.textContent = 'Select at least one category. No blocking rules were enabled.'
+    return
+  }
+  chrome.permissions.request({ permissions: ['declarativeNetRequest'] }, (granted) => {
+    if (chrome.runtime.lastError) {
+      protectionStatus.textContent = chrome.runtime.lastError.message ?? 'The browser could not grant blocking permission.'
+      return
+    }
+    if (!granted) {
+      protectionStatus.textContent = 'Blocking permission was not granted. Protection remains off.'
+      return
+    }
+    if (!window.confirm('Blocking can break sign-in, embeds, analytics, or other site features. You can disable it here at any time. Enable only the selected local tracker rules?')) {
+      protectionStatus.textContent = 'Protection setup cancelled. Blocking rules were not changed.'
+      return
+    }
+    applyProtection(categories, allowlist, true)
+  })
+})
+
+document.querySelector<HTMLButtonElement>('#disable-protection')!.addEventListener('click', () => {
+  applyProtection(activeProtectionCategories, allowlist, false)
+})
+
+document.querySelector<HTMLButtonElement>('#reset-protection')!.addEventListener('click', () => {
+  if (!window.confirm('Disable SuwenBox blocking rules and clear category selections and site exceptions?')) return
+  applyProtection([], [], false)
+  allowlist = []
+  activeProtectionCategories = []
+  for (const input of protectionInputs) input.checked = false
+  chrome.storage.local.remove(['protectionAllowlist'], renderAllowlist)
 })
 
 scanButton.addEventListener('click', () => {
@@ -73,10 +367,18 @@ scanButton.addEventListener('click', () => {
         scanButton.disabled = false
         return
       }
-      const report = analyzeResources(pageUrl.href, results?.[0]?.result ?? [])
+      const report = analyzeResources(pageUrl.origin, results?.[0]?.result ?? [])
       renderReport(report)
       statusElement.textContent = `Completed locally at ${new Date(report.scannedAt).toLocaleTimeString()}.`
-      if (reportInput.checked) chrome.storage.local.set({ savedScan: report })
+      chrome.storage.session.set({ currentScan: report })
+      if (reportInput.checked) {
+        chrome.storage.local.get(['scanHistory', 'historyRetentionDays'], (items) => {
+          const retentionDays = [7, 30, 90].includes(Number(items.historyRetentionDays))
+            ? Number(items.historyRetentionDays)
+            : 30
+          chrome.storage.local.set({ scanHistory: retainReports(items.scanHistory, report, retentionDays) })
+        })
+      }
       scanButton.disabled = false
     })
   })
@@ -90,9 +392,13 @@ document.querySelector<HTMLButtonElement>('#open-report')!.addEventListener('cli
 })
 
 document.querySelector<HTMLButtonElement>('#clear-data')!.addEventListener('click', () => {
-  if (!window.confirm('Delete SuwenBox scan reports saved by this extension? Browser site data is not affected.')) return
-  chrome.storage.local.remove(['savedScan'], () => {
+  if (!window.confirm('Delete saved SuwenBox scan reports and history? Tracker-protection preferences and browser website data will remain.')) return
+  chrome.storage.local.remove(['scanHistory', 'savedScan', 'historyEnabled', 'historyRetentionDays'], () => {
     chrome.storage.session.remove(['currentScan'], () => {
+      reportInput.checked = false
+      retentionSelect.disabled = true
+      resultsElement.hidden = true
+      latestReport = undefined
       statusElement.textContent = 'Saved SuwenBox reports were deleted.'
     })
   })

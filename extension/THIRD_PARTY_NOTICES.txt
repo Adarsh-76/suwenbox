@@ -1,0 +1,13 @@
+SuwenBox Privacy Shield third-party notices
+
+EasyPrivacy tracking-server domain rules
+Source: EasyList/EasyPrivacy, easyprivacy/easyprivacy_trackingservers_general.txt
+Pinned upstream commit: aaee923aca50be1c02b351b7d8e79e0388746bc6
+Source URL: https://github.com/easylist/easylist/blob/aaee923aca50be1c02b351b7d8e79e0388746bc6/easyprivacy/easyprivacy_trackingservers_general.txt
+License: GPL-3.0-or-later. See data/licenses/GPL-3.0.txt.
+The bundled JSON contains normalized domain-only rules extracted from this source list.
+
+tldts 7.6.10
+Source: https://github.com/remusao/tldts
+License: MIT. See data/licenses/TLDTS-MIT.txt.
+The library uses the Public Suffix List for registrable-domain handling. Public Suffix List data is distributed under MPL-2.0; see data/licenses/MPL-2.0.txt and https://publicsuffix.org/list/.

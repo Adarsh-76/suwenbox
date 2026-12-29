@@ -4,6 +4,14 @@
 
 The website uses React, React DOM, React Router, TypeScript, and Vite. Their package licenses and exact locked versions are recorded in `package-lock.json`. No fonts, analytics, hosted APIs, or external runtime scripts are loaded by the application.
 
-## Extension classification rules
+## EasyPrivacy tracking-server rules
 
-The initial small hostname pattern list in `extension/src/scanner.ts` is maintained as SuwenBox project data and is not copied from a third-party tracker dataset. It is incomplete and should not be treated as an authoritative tracker classification source. No public suffix list or third-party classification dataset is currently bundled.
+`extension/data/tracker-domains.json` contains normalized domain-only rules extracted from EasyList/EasyPrivacy `easyprivacy/easyprivacy_trackingservers_general.txt`, pinned to commit `aaee923aca50be1c02b351b7d8e79e0388746bc6`. The dataset is marked `GPL-3.0-or-later`; the upstream license reference is https://easylist.to/pages/licence.html and the extension ZIP includes a GPL-3.0 license text. The upstream page was unavailable during the latest review, so confirm the exact terms before redistributing this extracted snapshot. The dataset is incomplete and is not proof that a service collected information.
+
+## Public suffix processing
+
+The extension bundles `tldts` and `tldts-core` 7.6.10 under MIT. Their public-suffix data is from the Public Suffix List, distributed under MPL-2.0. The extension ZIP includes license texts and notices.
+
+## Extension bundler
+
+The `esbuild` development dependency is MIT-licensed. Its code is used only to bundle the extension during builds and is not included in the runtime extension package.

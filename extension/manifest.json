@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "description": "User-initiated, on-device summaries of resources used by the current page.",
   "permissions": ["activeTab", "scripting", "storage"],
+  "optional_permissions": ["browsingData", "declarativeNetRequest"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_title": "Scan this page with SuwenBox",
     "default_popup": "popup.html"

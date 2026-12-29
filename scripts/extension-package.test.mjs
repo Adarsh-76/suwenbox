@@ -56,7 +56,7 @@ function crc32(buffer) {
 }
 
 test('extension build produces a valid ZIP with root manifest and referenced assets', () => {
-  buildExtension()
+  return buildExtension().then(() => {
   const entries = extractEntries(readFileSync(archivePath))
   assert.ok(entries.has('manifest.json'))
   assert.ok(entries.has('popup.html'))
@@ -66,4 +66,11 @@ test('extension build produces a valid ZIP with root manifest and referenced ass
   assert.deepEqual(JSON.parse(entries.get('manifest.json').toString()).manifest_version, 3)
   assert.match(entries.get('popup.html').toString(), /src\/popup\.js/)
   assert.match(entries.get('dashboard.html').toString(), /src\/dashboard\.js/)
+  assert.ok(entries.has('data/tracker-domains.json'))
+  assert.ok(entries.has('data/licenses/GPL-3.0.txt'))
+  assert.ok(entries.has('data/licenses/MPL-2.0.txt'))
+  assert.ok(entries.has('data/licenses/TLDTS-MIT.txt'))
+  assert.ok(entries.has('THIRD_PARTY_NOTICES.txt'))
+  assert.doesNotMatch(entries.get('src/popup.js').toString(), /from ["']tldts["']/)
+  })
 })

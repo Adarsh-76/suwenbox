@@ -21,14 +21,82 @@
         <p id="scan-time" class="privacy-note"></p>
         <div class="summary">
           <div><strong id="resource-count">0</strong><span>resources observed</span></div>
-          <div><strong id="external-count">0</strong><span>external hosts</span></div>
-          <div><strong id="tracker-count">0</strong><span>known local matches</span></div>
+          <div><strong id="first-party-count">0</strong><span>first-party resources</span></div>
+          <div><strong id="external-count">0</strong><span>third-party resources</span></div>
+          <div><strong id="tracker-count">0</strong><span>known tracker resources</span></div>
         </div>
-        <h2>Observed resource hosts</h2>
-        <ul id="domain-list" class="domain-list"></ul>
-        <p class="caveat">The small tracker pattern list is bundled locally and is not comprehensive. A resource observation alone does not establish what data was collected, transmitted, or retained. Host classification uses exact hostnames; subdomains may appear separately.</p>
+        <section class="report-section" aria-labelledby="category-heading">
+          <h2 id="category-heading">Observed resource categories</h2>
+          <div id="category-chart" class="category-chart" aria-label="Resource counts by category"></div>
+        </section>
+        <section class="report-section" aria-labelledby="recommendation-heading">
+          <h2 id="recommendation-heading">Privacy recommendations</h2>
+          <ul id="recommendations"></ul>
+        </section>
+        <section class="report-section" aria-labelledby="network-heading">
+          <h2 id="network-heading">Observed resource network</h2>
+          <p class="privacy-note">Each line represents an observed resource hostname connected to this page; no relationships between external hosts are inferred.</p>
+          <div class="map-controls">
+            <label>Search domains <input id="domain-search" type="search" autocomplete="off" /></label>
+            <label>Category
+              <select id="category-filter">
+                <option value="all">All categories</option>
+                <option value="advertising">Advertising</option>
+                <option value="analytics">Analytics</option>
+                <option value="social">Social</option>
+                <option value="tracking">Other known trackers</option>
+                <option value="frame">Frames</option>
+                <option value="script">Scripts</option>
+                <option value="font">Fonts</option>
+                <option value="image">Images</option>
+                <option value="cdn">CDNs</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <button id="zoom-in" class="secondary" type="button" aria-label="Zoom in">+</button>
+            <button id="zoom-out" class="secondary" type="button" aria-label="Zoom out">−</button>
+            <button id="reset-map" class="secondary" type="button">Reset map</button>
+            <button id="fullscreen-map" class="secondary" type="button">Fullscreen map</button>
+          </div>
+          <ul class="legend" aria-label="Network node legend">
+            <li><span class="legend-dot legend-first"></span>First party</li>
+            <li><span class="legend-dot legend-tracker"></span>Known tracker</li>
+            <li><span class="legend-dot legend-third"></span>Other third party</li>
+          </ul>
+          <div id="network-container" class="network-container">
+            <svg id="network-map" viewBox="0 0 800 440" role="img" aria-label="Observed page resource network">
+              <g id="network-viewport"></g>
+            </svg>
+          </div>
+          <p id="selected-domain" class="selected-domain" aria-live="polite">Select a node or use the domain list for details.</p>
+          <h3>Accessible domain list</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Domain</th><th scope="col">Classification</th><th scope="col">Category</th><th scope="col">Resources</th><th scope="col">Resource types</th></tr></thead>
+              <tbody id="domain-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="report-section" aria-labelledby="comparison-heading">
+          <h2 id="comparison-heading">Compare scans</h2>
+          <button id="compare-report" class="secondary" type="button">Compare with previous saved scan</button>
+          <p id="comparison-result" class="privacy-note" aria-live="polite"></p>
+        </section>
+        <section class="report-section" aria-labelledby="history-heading">
+          <h2 id="history-heading">Optional on-device history</h2>
+          <p class="privacy-note">History is off by default. When enabled in the popup, domain-only summaries are saved locally and automatically expire according to your retention setting.</p>
+          <div id="history-list" class="history-list"></div>
+        </section>
+        <section class="report-section" aria-labelledby="protection-heading">
+          <h2 id="protection-heading">Tracker protection settings</h2>
+          <p id="protection-settings" class="privacy-note">Loading protection status…</p>
+          <p class="privacy-note">Protection is optional and can affect site compatibility. Manage categories and site exceptions in the extension popup. Blocked-request counts are unavailable under the granted permissions.</p>
+        </section>
+        <p class="caveat">Known tracker domains are matched using the bundled EasyPrivacy tracking-server rules and a small, explicitly maintained category map. Coverage is incomplete. A resource observation alone does not establish what data was collected, transmitted, or retained. Hostnames are grouped by registrable domain using the bundled Public Suffix List snapshot in tldts.</p>
         <div class="report-actions">
           <button id="download-report" class="secondary" type="button">Download JSON</button>
+          <button id="download-csv" class="secondary" type="button">Download CSV</button>
+          <button id="print-report" class="secondary" type="button">Print report</button>
           <button id="clear-report" class="secondary" type="button">Delete saved report</button>
         </div>
       </section>

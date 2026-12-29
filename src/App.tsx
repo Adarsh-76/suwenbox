@@ -5,6 +5,7 @@ import Logo from './components/Logo'
 import DashboardPage from './pages/DashboardPage'
 import ExtensionPage from './pages/ExtensionPage'
 import GuidePage from './pages/GuidePage'
+import InfoPage from './pages/InfoPage'
 import LandingPage from './pages/LandingPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ToolsPage from './pages/ToolsPage'
@@ -22,6 +23,14 @@ function AppLayout() {
       '/tools': 'Privacy tools — SuwenBox',
       '/guide': 'Privacy guide — SuwenBox',
       '/extension': 'Browser extension — SuwenBox',
+      '/privacy-shield': 'Privacy Shield — SuwenBox',
+      '/tracker-inspector': 'Tracker Inspector — SuwenBox',
+      '/cleanup': 'Cleanup Center — SuwenBox',
+      '/faq': 'FAQ — SuwenBox',
+      '/about': 'About — SuwenBox',
+      '/privacy': 'Privacy policy — SuwenBox',
+      '/terms': 'Terms of use — SuwenBox',
+      '/contact': 'Contact — SuwenBox',
     }
     document.title = titles[location.pathname] ?? 'Page not found — SuwenBox'
   }, [location.pathname])
@@ -30,6 +39,14 @@ function AppLayout() {
     { to: '/tools', label: 'Privacy tools', icon: 'lock' as const },
     { to: '/guide', label: 'Privacy guide', icon: 'shield' as const },
     { to: '/extension', label: 'Browser extension', icon: 'download' as const },
+    { to: '/privacy-shield', label: 'Privacy Shield', icon: 'shield' as const },
+    { to: '/tracker-inspector', label: 'Tracker inspector', icon: 'scan' as const },
+    { to: '/cleanup', label: 'Cleanup center', icon: 'lock' as const },
+    { to: '/faq', label: 'FAQ', icon: 'globe' as const },
+    { to: '/about', label: 'About', icon: 'fingerprint' as const },
+    { to: '/privacy', label: 'Privacy policy', icon: 'lock' as const },
+    { to: '/terms', label: 'Terms of use', icon: 'check' as const },
+    { to: '/contact', label: 'Contact', icon: 'external' as const },
   ]
 
   return (
@@ -94,6 +111,9 @@ function AppLayout() {
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/guide" element={<GuidePage />} />
             <Route path="/extension" element={<ExtensionPage />} />
+            {['/privacy-shield', '/tracker-inspector', '/cleanup', '/faq', '/about', '/privacy', '/terms', '/contact'].map((path) => (
+              <Route path={path} element={<InfoPage />} key={path} />
+            ))}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>

@@ -24,6 +24,9 @@ The package is generated at `public/downloads/suwenbox-privacy-shield.zip`. The 
 
 - `activeTab`: temporary access to the selected active tab after the user invokes the extension.
 - `scripting`: read resource timing entries and resource element references in that tab only after the scan action.
-- `storage`: hold a temporary report while opening its details; persistent storage is opt-in and retains one minimized report.
+- `storage`: hold a temporary report while opening its extension-owned detail page; optional history holds up to 50 minimized reports with selectable 7-, 30-, or 90-day retention. Expired reports are pruned when the popup or dashboard next processes saved history; there is no background timer.
+- `browsingData` (optional): requested only after selecting cleanup options. Cleanup targets the exact active HTTP(S) origin and never clears browsing history, passwords, or bookmarks.
+- Exact-site HTTP(S) host access (optional): requested after the user starts cleanup and scoped to that site's host; it is checked against the active tab before every removal.
+- `declarativeNetRequest` (optional): requested only after the user selects tracker categories and explicitly enables blocking. Dynamic rules use local domain data and can be disabled immediately.
 
-No browsing-history, broad host, cookie, or browsing-data permission is requested. Browser/extension pages and restricted tabs cannot be scanned. Reports contain hostnames and counts, not full URLs, credentials, cookies, request bodies, headers, or page text. The bundled tracker list is deliberately disclosed as incomplete. The extension currently does not block requests or clean website data.
+No browsing-history permission or broad persistent host grant is requested by default. Browser/extension pages and restricted tabs cannot be scanned. Page resource URLs are reduced to hostnames before the scan is returned to the extension; reports contain hostnames and counts, not credentials, cookie values, request bodies, headers, or page text. The bundled tracker rules are incomplete and can produce false positives. Cookie cleanup can affect related subdomains and log you out. Local cleanup cannot remove data already retained by external companies.

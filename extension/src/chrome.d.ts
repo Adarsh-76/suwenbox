@@ -1,6 +1,7 @@
 interface ExtensionTab {
   id?: number
   url?: string
+  title?: string
 }
 
 interface ScriptResult<T> {
@@ -23,6 +24,31 @@ declare const chrome: {
       target: { tabId: number }
       func: () => T
     }, callback: (results: ScriptResult<T>[]) => void): void
+  }
+  browsingData: {
+    remove(options: { origins: string[] }, dataToRemove: Record<string, boolean>, callback: () => void): void
+  }
+  declarativeNetRequest: {
+    getDynamicRules(callback: (rules: Array<{ id: number }>) => void): void
+    updateDynamicRules(update: {
+      removeRuleIds: number[]
+      addRules: Array<{
+        id: number
+        priority: number
+        action: { type: 'block' }
+        condition: {
+          requestDomains: string[]
+          excludedInitiatorDomains?: string[]
+          resourceTypes?: string[]
+          urlFilter?: string
+        }
+      }>
+    }, callback: () => void): void
+  }
+  permissions: {
+    request(permissions: { permissions: string[]; origins?: string[] }, callback: (granted: boolean) => void): void
+    contains(permissions: { permissions?: string[]; origins?: string[] }, callback: (contains: boolean) => void): void
+    remove(permissions: { permissions?: string[]; origins?: string[] }, callback: (removed: boolean) => void): void
   }
   storage: {
     local: ExtensionStorageArea

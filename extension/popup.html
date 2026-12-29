@@ -26,10 +26,58 @@
           <div><strong id="tracker-count">0</strong><span>known matches</span></div>
         </div>
         <ul id="domain-list" class="domain-list"></ul>
-        <p class="caveat">Observed resources do not prove what information a service collected or retained. The tracker list is a small, local set of domain patterns and is not comprehensive.</p>
-        <label class="save-option"><input id="save-report" type="checkbox" /> Save the latest domain-only report on this device</label>
+        <h2>Privacy recommendations</h2>
+        <ul id="recommendations" class="domain-list"></ul>
+        <p class="caveat">Observed resources do not prove what information a service collected or retained. The bundled EasyPrivacy tracker rules have incomplete coverage and may include false positives.</p>
+        <label class="save-option"><input id="save-report" type="checkbox" /> Keep optional local scan history</label>
+        <label class="retention-option" for="retention-days">History retention
+          <select id="retention-days" disabled>
+            <option value="7">7 days</option>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+          </select>
+        </label>
+        <p class="caveat">History is off by default. When enabled, up to 50 minimized domain summaries stay on this device until retention expires or you delete them.</p>
         <button id="open-report" class="secondary" type="button">Open detailed report</button>
       </section>
+        <details class="cleanup-panel">
+          <summary>Clean up this website’s data</summary>
+          <p class="privacy-note">Target origin: <strong id="cleanup-origin">Unavailable</strong>. Each option starts unchecked. Cleanup asks for optional browser permission and confirmation.</p>
+          <fieldset id="cleanup-options" disabled>
+            <legend>Select data to remove</legend>
+            <label><input type="checkbox" data-cleanup="cache" /> Cached files for this origin</label>
+            <label><input type="checkbox" data-cleanup="localStorage" /> Local storage</label>
+            <label><input type="checkbox" data-cleanup="indexedDB" /> IndexedDB</label>
+            <label><input type="checkbox" data-cleanup="cacheStorage" /> Cache Storage</label>
+            <label><input type="checkbox" data-cleanup="serviceWorkers" /> Service workers</label>
+            <label><input type="checkbox" data-cleanup="cookies" /> Cookies <span class="warning">May log you out; domain cookies can affect related subdomains.</span></label>
+          </fieldset>
+          <p class="caveat">Cleanup cannot erase records already retained by websites or other companies. Unsaved site data may be lost. Passwords, bookmarks, and browser history are never selected or deleted.</p>
+          <button id="cleanup-button" class="secondary" type="button" disabled>Review and clean selected data</button>
+          <p id="cleanup-status" role="status" aria-live="polite"></p>
+        </details>
+        <details class="protection-panel">
+          <summary>Optional tracker protection</summary>
+          <p id="protection-status" role="status" aria-live="polite">Protection is off by default.</p>
+          <fieldset id="protection-categories">
+            <legend>Choose categories to block</legend>
+            <label><input type="checkbox" data-protection="advertising" /> Advertising services</label>
+            <label><input type="checkbox" data-protection="analytics" /> Analytics services</label>
+            <label><input type="checkbox" data-protection="social" /> Social tracking services</label>
+            <label><input type="checkbox" data-protection="pixels" /> Known tracking-pixel endpoints</label>
+            <label><input type="checkbox" data-protection="tracking" /> Other EasyPrivacy tracking servers</label>
+          </fieldset>
+          <div class="allowlist-row">
+            <label for="allowlist-domain">Website exception (registrable domain)</label>
+            <input id="allowlist-domain" type="text" inputmode="url" autocomplete="off" placeholder="example.com" />
+            <button id="add-allowlist" class="secondary" type="button">Add exception</button>
+          </div>
+          <ul id="allowlist-items" class="allowlist-items"></ul>
+          <p class="caveat">Blocking may break website features, sign-in, analytics, or embeds. Rules are local and off until you enable them. This extension cannot reliably count blocked requests in its current permission configuration.</p>
+          <button id="enable-protection" class="secondary" type="button">Enable / apply selected protection</button>
+          <button id="disable-protection" class="secondary" type="button">Disable protection</button>
+          <button id="reset-protection" class="text-button" type="button">Restore default protection settings</button>
+        </details>
       <button id="clear-data" class="text-button" type="button">Delete saved SuwenBox reports</button>
       <footer>No telemetry · No remote connections · Local results</footer>
     </main>

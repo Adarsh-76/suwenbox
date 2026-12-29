@@ -2,27 +2,30 @@
 
 ## Product direction
 
-Free, local-first privacy education. No backend, accounts, paid APIs, analytics, or remote runtime services.
+Free, local-first privacy education. No backend, accounts, paid APIs, analytics, telemetry, or remote runtime services. Browser scans are observations, not proof of collection, an anonymity guarantee, or a risk score.
 
-## Implemented
+## Phase 2 implementation
 
-- React 19, strict TypeScript, Vite, React Router, responsive dark/light website, and Netlify SPA support.
-- Browser-visible signal scan, local URL tracking-parameter cleaner, password estimator, and image metadata marker inspector/re-encoder.
-- Browser settings guide and an in-memory cleanup checklist.
-- Manifest V3 extension with a user-initiated active-tab resource-host scan, local domain summary, and opt-in single-report storage.
-- Node-based extension ZIP packaging integrated into the website production build.
+The current implementation includes:
 
-## Known gaps
+- A responsive React, TypeScript, and Vite website with the requested informational routes, a local browser-signal scanner, and a searchable 20-tool catalog.
+- A user-triggered Manifest V3 extension scan that reduces resource references to hostnames, uses a pinned EasyPrivacy-derived local list and `tldts` Public Suffix List processing, and offers an SVG network map, accessible table, JSON/CSV export, print, comparison, and optional local history.
+- Opt-in, origin-scoped site cleanup and opt-in local dynamic blocking rules, with explicit permissions, confirmations, and domain exceptions.
+- A bundled extension ZIP produced by the website production build.
+- A feature-by-feature status, source, test, and limitation matrix in [PHASE2_COMPLETION.md](PHASE2_COMPLETION.md).
 
-- The extension's tracker patterns are a small in-house list, not a complete licensed tracker dataset. Its comparison is by hostname, not an up-to-date public suffix list.
-- The extension does not block trackers, clear website data, compare multiple scans, or provide scan-history retention settings.
-- Site-specific cleanup actions, a network graph, account-specific cleanup links, and the larger requested privacy-tool catalog have not been implemented.
-- Website scanner values remain limited to the browser APIs exposed in the current page and are not a security or anonymity score.
-- The browser extension has not been submitted to any store; local unpacked installation requires Developer Mode.
+## Remaining work and limits
+
+- The 20-service digital-footprint cleanup directory with verified official action links and optional per-service progress tracking is not implemented. No unverified account or deletion links should be added.
+- The extension dashboard does not provide a full set of tailored recommendations. Website-level dedicated pages for each tool and automated route/link tests are also outstanding.
+- Automated tests cover scanner classification, cleanup and blocker rule helpers, core tool functions, history retention, and ZIP structure. Real Chrome, Edge, and Brave permission, restricted-page, DNR, cleanup, accessibility, and mobile-device integration checks remain outstanding.
+- Tracker coverage is incomplete; list matches and categories can be false positives. The pinned upstream license page could not be fetched during the latest review, so verify the upstream terms before redistributing the extracted data.
+- Browser APIs vary. Local cleanup cannot remove data already retained by websites or other companies; blocking can break site features; blocked-request counts are not available under the current permission set.
+- Store publication, deployment, and device-level accessibility testing are not performed by this repository build.
 
 ## Next steps
 
-1. Adopt a vetted, licensed tracker dataset and maintained public-suffix implementation, with source, version, and attribution.
-2. Expand isolated extension tests and manual Chrome, Edge, and Brave permission/restricted-page checks.
-3. Design and threat-model any optional blocking and origin-scoped cleanup before adding permissions.
-4. Continue accessibility and responsive testing with assistive technology and real devices.
+1. Verify the upstream tracker-data license and refresh process before publishing a new dataset snapshot.
+2. Build and test the verified vendor action directory without guessing URLs.
+3. Add browser-level integration coverage for permissions, cleanup scope and cancellation, DNR activation/exceptions, retention, and restricted pages.
+4. Add automated route, accessibility, and mobile responsive checks; manually test supported browsers.

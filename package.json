@@ -8,20 +8,24 @@
     "build": "tsc -b && npm run build:extension && vite build",
     "build:extension": "node scripts/build-extension.mjs",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/privacy/privacy.test.ts extension/src/scanner.test.ts scripts/extension-package.test.mjs",
+    "test": "node --experimental-strip-types --test src/privacy/privacy.test.ts src/privacy/advancedTools.test.ts extension/src/scanner.test.ts extension/src/cleanup.test.ts extension/src/blocker.test.ts extension/src/history.test.ts scripts/extension-package.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "qrcode": "^1.5.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2"
+    "react-router-dom": "^7.18.2",
+    "tldts": "^7.6.10"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.13.3",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
+    "esbuild": "^0.28.2",
     "eslint": "^10.8.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",

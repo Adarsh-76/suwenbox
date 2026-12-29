@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
+import { build as esbuildBuild } from 'esbuild'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const source = join(root, 'extension')
@@ -87,12 +88,21 @@ function collectFiles(directory) {
   })
 }
 
-export function buildExtension() {
+export async function buildExtension() {
   rmSync(build, { recursive: true, force: true })
   mkdirSync(build, { recursive: true })
-  execFileSync(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'), '--project', join(source, 'tsconfig.json')], { cwd: root, stdio: 'inherit' })
+  execFileSync(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'), '--project', join(source, 'tsconfig.json'), '--noEmit'], { cwd: root, stdio: 'inherit' })
+  await esbuildBuild({
+    absWorkingDir: root,
+    entryPoints: [join(source, 'src', 'popup.ts'), join(source, 'src', 'dashboard.ts')],
+    outdir: join(build, 'src'),
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'chrome120',
+  })
 
-  for (const file of ['manifest.json', 'popup.html', 'popup.css', 'dashboard.html', 'dashboard.css']) {
+  for (const file of ['manifest.json', 'popup.html', 'popup.css', 'dashboard.html', 'dashboard.css', 'THIRD_PARTY_NOTICES.txt']) {
     const content = readFileSync(join(source, file))
     const manifest = file === 'manifest.json' ? JSON.parse(content.toString('utf8')) : undefined
     if (manifest && (manifest.manifest_version !== 3 || !manifest.action?.default_popup)) {
@@ -101,6 +111,14 @@ export function buildExtension() {
     const target = join(build, file)
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, content)
+  }
+  const trackerData = join(build, 'data')
+  mkdirSync(trackerData, { recursive: true })
+  writeFileSync(join(trackerData, 'tracker-domains.json'), readFileSync(join(source, 'data', 'tracker-domains.json')))
+  const licenseDirectory = join(trackerData, 'licenses')
+  mkdirSync(licenseDirectory, { recursive: true })
+  for (const file of ['GPL-3.0.txt', 'MPL-2.0.txt', 'TLDTS-MIT.txt']) {
+    writeFileSync(join(licenseDirectory, file), readFileSync(join(source, 'data', 'licenses', file)))
   }
 
   const files = collectFiles(build)
@@ -112,4 +130,4 @@ export function buildExtension() {
   console.log(`Built ${relative(root, archivePath)} (${files.length} files).`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) buildExtension()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildExtension()
