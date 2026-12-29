@@ -1,40 +1,42 @@
 # SuwenBox
 
-**Discover what your browser reveals about you.**
+**See what follows you online.**
 
-SuwenBox is a free, privacy-first browser footprint explainer. Its scan checks browser-exposed signals in the current tab and provides local tools for cleaning common tracking parameters, estimating password strength, and inspecting/re-encoding images.
+SuwenBox is a free, local-first browser privacy explainer. The React, TypeScript, and Vite website scans signals exposed to the current page and offers local URL, password-estimation, and image metadata tools. An optional Manifest V3 extension performs a user-triggered summary of resource hostnames in the current tab.
 
 ## Privacy by design
 
-- Scan results, password input, selected images, and checklist progress stay in browser memory.
-- There are no analytics, accounts, API calls, third-party scripts, or external fonts.
-- The scanner never requests device permissions. Permission results use read-only status queries.
-- No scan history is retained. The optional JSON report is generated only when you choose to download it.
-- Images are decoded and re-encoded in the browser; the original is not uploaded or saved by SuwenBox.
+- No accounts, analytics, telemetry, backend, or external runtime services.
+- Website scan results, password input, and selected images remain in the browser.
+- The extension does not monitor tabs in the background. It scans only after the user selects **Scan current website**.
+- The extension requests `activeTab`, `scripting`, and `storage`; it does not request browsing history or broad host access.
+- Extension report persistence is opt-in and stores one minimized domain-level report locally. Session report data is temporary and may be cleared by the browser.
+- No passwords, form contents, cookies, headers, request bodies, page text, or complete resource URLs are included in extension reports.
 
-The scanner only sees information exposed to a web page. It cannot inspect private browsing history, ISP logs, third-party cookies, other websites’ data, or activity outside this tab. Browser APIs may be restricted or unavailable; those checks are explicitly labeled rather than guessed. The number of observed signals is not a privacy or risk score.
+## Implemented features
 
-## Stack
+- Browser-exposed signal scan with detected, unavailable, unsupported, and restricted outcomes.
+- Local tracking-parameter cleaner, password strength heuristic, image metadata marker viewer, and PNG re-encoder.
+- Browser settings guide and memory-only cleanup checklist.
+- Optional extension for local resource-host observations and a local JSON report.
+- Netlify-compatible SPA routing, security response headers, and an automated extension ZIP build.
 
-React 19 · TypeScript (strict) · Vite · React Router · CSS · Netlify-compatible static SPA
+The extension's host matching uses exact hostnames, not registrable domains; subdomains can appear separately. Its small bundled tracker-pattern list is incomplete, and a match is not proof that information was collected. Neither the website nor extension can inspect ISP records, private browsing history, other origins' data, or information retained by external companies.
 
-## Develop
+## Development
 
 ```sh
 npm ci
 npm run dev
-```
-
-## Quality checks
-
-```sh
 npm test
 npm run lint
 npm run build
 ```
 
-The test suite uses Node’s built-in test runner and TypeScript type stripping; no paid services or additional runtime packages are required.
+`npm run build` type-checks the website and extension, creates `public/downloads/suwenbox-privacy-shield.zip`, and builds the website into `dist/`. The archive has `manifest.json` at its root.
 
 ## Deployment
 
-Build with `npm run build` and publish `dist/` on Netlify. `public/_redirects` provides the SPA fallback and `public/_headers` defines security headers. No production deployment is performed by this project workflow.
+Publish `dist/` on Netlify. `public/_redirects` provides the SPA fallback; `public/_headers` defines response security headers. The extension download is part of the normal static-site build. No production deployment is performed by these scripts.
+
+See [extension installation](EXTENSION_INSTALLATION.md), [privacy policy](PRIVACY_POLICY.md), [security reporting](SECURITY.md), and [project roadmap](PROJECT_ROADMAP.md).

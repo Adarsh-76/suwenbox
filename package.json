@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && npm run build:extension && vite build",
+    "build:extension": "node scripts/build-extension.mjs",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/privacy/privacy.test.ts",
+    "test": "node --experimental-strip-types --test src/privacy/privacy.test.ts extension/src/scanner.test.ts scripts/extension-package.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

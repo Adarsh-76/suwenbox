@@ -2,35 +2,27 @@
 
 ## Product direction
 
-SuwenBox is a free, local-first browser privacy education platform. It has no backend, account system, paid service, analytics, remote runtime script, or external data service. The product explains browser-visible signals without trying to identify or track visitors.
+Free, local-first privacy education. No backend, accounts, paid APIs, analytics, or remote runtime services.
 
 ## Implemented
 
-- Dark emerald landing page with an interactive fingerprint illustration and a clear explanation of passive digital footprints.
-- Responsive application shell, mobile sidebar, light/dark theme switch, and keyboard focus treatments.
-- Browser scan for browser family/version, operating system, screen dimensions, language, timezone, approximate device memory, logical CPU cores, cookie preference, storage availability, Do Not Track, Global Privacy Control, touch input, and read-only permission status.
-- Dashboard with observed-signal counts, category filtering, individual explanations, unsupported-result labels, recommendations, technical details, rescan, and an opt-in local JSON report.
-- Local URL tracking-parameter cleaner, password strength heuristic, image metadata marker viewer and PNG re-encoder.
-- Browser settings guide, memory-only cleanup checklist, and cautious account deletion guidance.
-- Netlify SPA fallback and static security headers.
-- Focused automated tests for browser detection, URL validation/cleaning, password heuristics, and image metadata marker detection.
+- React 19, strict TypeScript, Vite, React Router, responsive dark/light website, and Netlify SPA support.
+- Browser-visible signal scan, local URL tracking-parameter cleaner, password estimator, and image metadata marker inspector/re-encoder.
+- Browser settings guide and an in-memory cleanup checklist.
+- Manifest V3 extension with a user-initiated active-tab resource-host scan, local domain summary, and opt-in single-report storage.
+- Node-based extension ZIP packaging integrated into the website production build.
 
-## Known limitations and safeguards
+## Known gaps
 
-- Browser APIs vary by browser, operating system, privacy mode, and permissions policy. An unsupported or unqueryable value is reported as unavailable instead of inferred.
-- User-agent strings may be generalized or spoofed. Device memory is approximate; CPU concurrency is a browser hint rather than a hardware identifier.
-- Cookie reporting uses the browser preference API and does not probe cookie writes or inspect first-/third-party cookie contents.
-- Storage availability uses a temporary test entry that is immediately removed; browser restrictions can prevent the check.
-- Permission status queries do not prompt for access. A status may be unavailable even when the underlying capability exists.
-- Password strength is a local educational heuristic, not a breach check or a guarantee. Password input is never persisted.
-- Image analysis recognizes common EXIF, XMP, IPTC, PNG text, and color-profile markers. Re-encoding creates a new PNG and can change format, animation, color, or image quality; unsupported metadata formats may not be identified.
-- The scanner cannot access ISP logs, private browsing history, third-party cookie contents, other sites’ storage, or activity outside the current page.
-- Report downloads are user-initiated. SuwenBox does not automatically clear data, delete accounts, or change browser settings.
-- Netlify response headers protect the deployed static app; local development server headers are not a production security boundary.
+- The extension's tracker patterns are a small in-house list, not a complete licensed tracker dataset. Its comparison is by hostname, not an up-to-date public suffix list.
+- The extension does not block trackers, clear website data, compare multiple scans, or provide scan-history retention settings.
+- Site-specific cleanup actions, a network graph, account-specific cleanup links, and the larger requested privacy-tool catalog have not been implemented.
+- Website scanner values remain limited to the browser APIs exposed in the current page and are not a security or anonymity score.
+- The browser extension has not been submitted to any store; local unpacked installation requires Developer Mode.
 
 ## Next steps
 
-1. Validate keyboard and screen-reader flows with assistive technology and test the scanner on current desktop and mobile browsers.
-2. Expand automated checks for browser API permission failures and the image conversion failure paths.
-3. Keep the tool catalog and recommendations current without introducing remote tracking or paid dependencies.
-4. Review header policies against the selected host before a production deployment.
+1. Adopt a vetted, licensed tracker dataset and maintained public-suffix implementation, with source, version, and attribution.
+2. Expand isolated extension tests and manual Chrome, Edge, and Brave permission/restricted-page checks.
+3. Design and threat-model any optional blocking and origin-scoped cleanup before adding permissions.
+4. Continue accessibility and responsive testing with assistive technology and real devices.

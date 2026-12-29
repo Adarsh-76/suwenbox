@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'" />
+    <title>SuwenBox scan report</title>
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <main>
+      <header class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SuwenBox</strong><small>Local privacy report</small></span>
+      </header>
+      <p id="status" role="status" aria-live="polite">Loading the latest local report…</p>
+      <section id="report" hidden>
+        <p class="eyebrow">CURRENT WEBSITE</p>
+        <p id="site-domain" class="domain"></p>
+        <p id="scan-time" class="privacy-note"></p>
+        <div class="summary">
+          <div><strong id="resource-count">0</strong><span>resources observed</span></div>
+          <div><strong id="external-count">0</strong><span>external hosts</span></div>
+          <div><strong id="tracker-count">0</strong><span>known local matches</span></div>
+        </div>
+        <h2>Observed resource hosts</h2>
+        <ul id="domain-list" class="domain-list"></ul>
+        <p class="caveat">The small tracker pattern list is bundled locally and is not comprehensive. A resource observation alone does not establish what data was collected, transmitted, or retained. Host classification uses exact hostnames; subdomains may appear separately.</p>
+        <div class="report-actions">
+          <button id="download-report" class="secondary" type="button">Download JSON</button>
+          <button id="clear-report" class="secondary" type="button">Delete saved report</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="src/dashboard.js"></script>
+  </body>
+</html>

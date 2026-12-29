@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { inflateRawSync } from 'node:zlib'
+import { test } from 'node:test'
+import { buildExtension } from './build-extension.mjs'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const archivePath = join(root, 'public', 'downloads', 'suwenbox-privacy-shield.zip')
+
+function extractEntries(archive) {
+  let endOffset = -1
+  for (let offset = archive.length - 22; offset >= Math.max(0, archive.length - 65557); offset -= 1) {
+    if (archive.readUInt32LE(offset) === 0x06054b50) {
+      endOffset = offset
+      break
+    }
+  }
+  assert.notEqual(endOffset, -1, 'ZIP end-of-directory record should exist')
+  const entryCount = archive.readUInt16LE(endOffset + 10)
+  let offset = archive.readUInt32LE(endOffset + 16)
+  const entries = new Map()
+
+  for (let index = 0; index < entryCount; index += 1) {
+    assert.equal(archive.readUInt32LE(offset), 0x02014b50, 'central directory entry should be valid')
+    const method = archive.readUInt16LE(offset + 10)
+    const expectedCrc = archive.readUInt32LE(offset + 16)
+    const compressedSize = archive.readUInt32LE(offset + 20)
+    const uncompressedSize = archive.readUInt32LE(offset + 24)
+    const fileNameLength = archive.readUInt16LE(offset + 28)
+    const extraLength = archive.readUInt16LE(offset + 30)
+    const commentLength = archive.readUInt16LE(offset + 32)
+    const localOffset = archive.readUInt32LE(offset + 42)
+    const name = archive.toString('utf8', offset + 46, offset + 46 + fileNameLength)
+    const localNameLength = archive.readUInt16LE(localOffset + 26)
+    const localExtraLength = archive.readUInt16LE(localOffset + 28)
+    const dataOffset = localOffset + 30 + localNameLength + localExtraLength
+    const compressed = archive.subarray(dataOffset, dataOffset + compressedSize)
+    const content = method === 8 ? inflateRawSync(compressed) : compressed
+    assert.equal(content.length, uncompressedSize, `${name} should have its declared size`)
+    assert.equal(crc32(content), expectedCrc, `${name} should pass its CRC check`)
+    entries.set(name, content)
+    offset += 46 + fileNameLength + extraLength + commentLength
+  }
+  return entries
+}
+
+function crc32(buffer) {
+  let crc = 0xffffffff
+  for (const byte of buffer) {
+    crc ^= byte
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+
+test('extension build produces a valid ZIP with root manifest and referenced assets', () => {
+  buildExtension()
+  const entries = extractEntries(readFileSync(archivePath))
+  assert.ok(entries.has('manifest.json'))
+  assert.ok(entries.has('popup.html'))
+  assert.ok(entries.has('dashboard.html'))
+  assert.ok(entries.has('src/popup.js'))
+  assert.ok(entries.has('src/dashboard.js'))
+  assert.deepEqual(JSON.parse(entries.get('manifest.json').toString()).manifest_version, 3)
+  assert.match(entries.get('popup.html').toString(), /src\/popup\.js/)
+  assert.match(entries.get('dashboard.html').toString(), /src\/dashboard\.js/)
+})

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'" />
+    <title>SuwenBox Privacy Shield</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SuwenBox</strong><small>Privacy Shield</small></span>
+      </header>
+      <p class="eyebrow">CURRENT WEBSITE</p>
+      <p id="site-domain" class="domain">Open a website tab to scan</p>
+      <p class="privacy-note">Scans start only when you choose. Page content, full URLs, and credentials are never saved.</p>
+      <button id="scan-button" class="primary" type="button">Scan current website</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="results" hidden aria-label="Scan results">
+        <div class="summary">
+          <div><strong id="resource-count">0</strong><span>resources</span></div>
+          <div><strong id="external-count">0</strong><span>external hosts</span></div>
+          <div><strong id="tracker-count">0</strong><span>known matches</span></div>
+        </div>
+        <ul id="domain-list" class="domain-list"></ul>
+        <p class="caveat">Observed resources do not prove what information a service collected or retained. The tracker list is a small, local set of domain patterns and is not comprehensive.</p>
+        <label class="save-option"><input id="save-report" type="checkbox" /> Save the latest domain-only report on this device</label>
+        <button id="open-report" class="secondary" type="button">Open detailed report</button>
+      </section>
+      <button id="clear-data" class="text-button" type="button">Delete saved SuwenBox reports</button>
+      <footer>No telemetry · No remote connections · Local results</footer>
+    </main>
+    <script type="module" src="src/popup.js"></script>
+  </body>
+</html>

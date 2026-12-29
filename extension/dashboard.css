@@ -1,0 +1,11 @@
+@import url("./popup.css");
+
+body { width: auto; min-height: 100vh; }
+main { width: min(840px, calc(100% - 32px)); margin: 0 auto; padding-top: 40px; }
+.domain-list { max-height: none; }
+.report-actions { display: flex; gap: 10px; }
+.report-actions button { flex: 1; }
+
+@media (max-width: 480px) {
+  .report-actions { flex-direction: column; }
+}

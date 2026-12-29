@@ -154,8 +154,10 @@ export default function DashboardPage() {
                     <p className="finding-value">{item.value}</p>
                     <p className="finding-explanation">{item.explanation}</p>
                     <details>
-                      <summary>Technical details &amp; recommendation</summary>
+                      <summary>Technical details, limitations &amp; recommendation</summary>
                       <p><strong>Category:</strong> {categoryLabels[item.category]}</p>
+                      <p><strong>Technical details:</strong> {item.technicalDetails}</p>
+                      <p><strong>Limitations:</strong> {item.limitations}</p>
                       <p><strong>Recommendation:</strong> {item.recommendation}</p>
                       <p><strong>Result:</strong> {item.status === 'unsupported' ? 'Not available; no value was inferred.' : item.status === 'restricted' ? 'The browser blocked this check.' : item.status === 'unavailable' ? 'This browser did not expose a value.' : 'Observed directly through a browser API.'}</p>
                     </details>

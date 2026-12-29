@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Icon from './components/Icon'
 import Logo from './components/Logo'
 import DashboardPage from './pages/DashboardPage'
+import ExtensionPage from './pages/ExtensionPage'
 import GuidePage from './pages/GuidePage'
 import LandingPage from './pages/LandingPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -20,6 +21,7 @@ function AppLayout() {
       '/discover': 'Privacy scan — SuwenBox',
       '/tools': 'Privacy tools — SuwenBox',
       '/guide': 'Privacy guide — SuwenBox',
+      '/extension': 'Browser extension — SuwenBox',
     }
     document.title = titles[location.pathname] ?? 'Page not found — SuwenBox'
   }, [location.pathname])
@@ -27,6 +29,7 @@ function AppLayout() {
     { to: '/dashboard', label: 'Privacy scan', icon: 'scan' as const },
     { to: '/tools', label: 'Privacy tools', icon: 'lock' as const },
     { to: '/guide', label: 'Privacy guide', icon: 'shield' as const },
+    { to: '/extension', label: 'Browser extension', icon: 'download' as const },
   ]
 
   return (
@@ -42,6 +45,7 @@ function AppLayout() {
             <>
               <a href="#how-it-works">How it works</a>
               <Link to="/tools">Privacy tools</Link>
+              <Link to="/extension">Browser extension</Link>
               <Link className="button button--small button--primary" to="/dashboard">Start privacy scan</Link>
             </>
           ) : (
@@ -89,6 +93,7 @@ function AppLayout() {
             <Route path="/discover" element={<DashboardPage />} />
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/guide" element={<GuidePage />} />
+            <Route path="/extension" element={<ExtensionPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>
