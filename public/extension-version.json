@@ -1,0 +1,40 @@
+{
+  "version": "1.2.0",
+  "releaseDate": "2026-12-30",
+  "changelog": [
+    "Added opt-in extension update checks with a privacy disclosure, a manual check, update-available details, and explicit download/install steps.",
+    "Added generated extension release metadata and an update center with release history, checksum, browser compatibility, and installation guidance.",
+    "Added alarms and optional SuwenBox-site access for daily metadata-only checks. No scan or browsing information is sent."
+  ],
+  "downloadUrl": "https://suwenbox.netlify.app/downloads/suwenbox-privacy-shield.zip",
+  "sha256": "fdba482d4fb7ec960fc95f583f24ce613b90c5f8a6bbfaffce7b24b766b2b67c",
+  "releases": [
+    {
+      "version": "1.2.0",
+      "releaseDate": "2026-12-30",
+      "changelog": [
+        "Added opt-in extension update checks with a privacy disclosure, a manual check, update-available details, and explicit download/install steps.",
+        "Added generated extension release metadata and an update center with release history, checksum, browser compatibility, and installation guidance.",
+        "Added alarms and optional SuwenBox-site access for daily metadata-only checks. No scan or browsing information is sent."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "releaseDate": "2026-12-29",
+      "changelog": [
+        "Added extension Manifest V3 version 1.1.0 Live Scan with authorized-tab PerformanceObserver monitoring, selectable 30-second to 5-minute duration, baseline/live separation, pause/resume/stop/cancel, in-memory event log, and local exports.",
+        "Added website scan-mode selection, actual Quick Scan verification timing, current-page Deep Audit with browser and resource checks, transparent rule-based assessments, recommendations, and opt-in in-memory comparison.",
+        "Added a loopback-only controlled live-monitor test fixture and Phase 3 status/limitations checklist.",
+        "Expanded local browser signals with screen, locale, storage API, permission, secure-context, referrer-origin, and display-preference checks.",
+        "Added a user-triggered Manifest V3 extension scan and local report view.",
+        "Added a pinned EasyPrivacy tracker-domain snapshot, public-suffix-aware domain grouping, third-party classification, and an interactive SVG network report.",
+        "Added origin-scoped opt-in cleanup, opt-in category blocking, local report history controls, scan comparison, CSV export, and print view.",
+        "Added a build-time extension ZIP at `public/downloads/suwenbox-privacy-shield.zip`.",
+        "Added an extension landing page and installation/privacy/security documentation.",
+        "Added a searchable local 20-tool catalog, informational routes, bounded opt-in report retention, and a Phase 2 implementation/limitations checklist.",
+        "Initial local-only browser scanner, URL cleaner, password estimator, image metadata helper, privacy guide, and Netlify SPA configuration."
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-30T03:58:03.381Z"
+}

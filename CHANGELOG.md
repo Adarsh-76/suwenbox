@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Added opt-in extension update checks with 24-hour scheduling, explicit server-contact disclosure, version validation, release notifications, and manual update workflow.
+- Added build-generated extension version metadata containing the release notes, version, release date, ZIP URL, SHA-256 checksum, and release history.
+- Added the website update center and non-cacheable version metadata response.
+
+## 1.2.0 - 2026-12-30
+
+- Added opt-in extension update checks with a privacy disclosure, a manual check, update-available details, and explicit download/install steps.
+- Added generated extension release metadata and an update center with release history, checksum, browser compatibility, and installation guidance.
+- Added alarms and optional SuwenBox-site access for daily metadata-only checks. No scan or browsing information is sent.
+
+## 1.1.0 - 2026-12-29
+
 - Added extension Manifest V3 version 1.1.0 Live Scan with authorized-tab PerformanceObserver monitoring, selectable 30-second to 5-minute duration, baseline/live separation, pause/resume/stop/cancel, in-memory event log, and local exports.
 - Added website scan-mode selection, actual Quick Scan verification timing, current-page Deep Audit with browser and resource checks, transparent rule-based assessments, recommendations, and opt-in in-memory comparison.
 - Added a loopback-only controlled live-monitor test fixture and Phase 3 status/limitations checklist.

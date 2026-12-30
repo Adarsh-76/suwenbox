@@ -2,15 +2,16 @@
 
 **See what follows you online.**
 
-SuwenBox is a free, local-first browser privacy explainer. The React, TypeScript, and Vite website offers Quick Scan of browser-exposed signals and a searchable catalog of 20 local privacy tools. The optional Manifest V3 extension scans resources on a selected tab and can run a time-limited Live Scan.
+SuwenBox is a free, local-first browser privacy explainer. The React, TypeScript, and Vite website offers Quick Scan of browser-exposed signals and a searchable catalog of 20 local privacy tools. The optional Manifest V3 extension scans resources on a selected tab and can run a time-limited Live Scan. Optional extension update checks contact the SuwenBox site for public release metadata only.
 
 ## Privacy by design
 
-- No accounts, analytics, telemetry, backend, or external runtime services.
+- No accounts, analytics, telemetry, backend, or paid/external application APIs. The optional update checker contacts the SuwenBox site for version metadata only.
 - Website scan results, password input, and selected images remain in the browser.
 - The extension does not monitor tabs in the background. Quick resource scans and 30-second, 60-second, 2-minute, or 5-minute Live Scans start only after explicit user activation for the selected tab.
 - Live sessions use the Resource Timing API baseline and PerformanceObserver in the selected tab's isolated extension context. New observations stop when the user stops/cancels, the duration expires, the extension report closes, the selected tab closes, or the tab navigates to a different origin. Logs are in-memory only unless the user exports them.
-- The extension requires `activeTab`, `scripting`, and `storage`. Site cleanup and request blocking require optional, user-activated `browsingData`, exact-site host access, and `declarativeNetRequest` permissions.
+- The extension requires `activeTab`, `alarms`, `scripting`, and `storage`. Automatic update scheduling uses alarms only when enabled; site cleanup and request blocking use optional, user-activated `browsingData`, exact-site host access, and `declarativeNetRequest` permissions.
+- Extension update checks are off by default. Enabling them requests optional access to `suwenbox.netlify.app` and checks only public release metadata once per day; manual checks are available. Scan and browsing data are never sent; the hosting provider can process ordinary connection metadata such as IP address. Unpacked extensions must be manually replaced/reloaded; browser-managed updates can be used after store publication.
 - Extension report history is disabled by default. If enabled, up to 50 domain-only summaries are stored locally with a configurable 7-, 30-, or 90-day retention period; expired records are pruned when the popup or dashboard next processes history.
 - No passwords, form contents, cookies, headers, request bodies, page text, or complete resource URLs are included in extension reports.
 
@@ -27,6 +28,7 @@ SuwenBox is a free, local-first browser privacy explainer. The React, TypeScript
 - Optional Manifest V3 dynamic tracker blocking; disabled by default, category controls, per-registrable-domain exceptions, and an immediate disable control. The browser does not expose blocked-request counts under the requested permissions.
 - Searchable local tools for URL inspection, browser signals, permissions, storage, HTTPS, cleanup guidance, scan/report comparison, secure password and passphrase generation, QR codes, redaction, and unsent data-removal request drafts.
 - Informational routes for Privacy Shield, tracker inspection, cleanup guidance, FAQ, About, privacy, terms, and contact.
+- Build-generated `/extension-version.json` with version, release notes, release date, ZIP URL, and archive SHA-256; `/updates` presents release history, download verification, browser compatibility, and installation steps.
 - Netlify-compatible SPA routing, security response headers, and an automated extension ZIP build.
 
 Tracker matching uses a pinned EasyPrivacy tracking-server rule snapshot and a small set of explicitly categorized tracker domains. Dataset source, revision, and license notices are bundled in the extension; verify the upstream license terms before redistributing the extracted data. The `tldts` Public Suffix List implementation groups registrable domains correctly, including private suffixes. Coverage remains incomplete; a match is not proof that information was collected. Neither the website nor extension can inspect ISP records, private browsing history, other origins' data, or information retained by external companies. The requested vendor-by-vendor cleanup directory is not yet implemented.
@@ -44,7 +46,7 @@ npm run lint
 npm run build
 ```
 
-`npm run build` type-checks the website and extension, bundles extension dependencies, creates `public/downloads/suwenbox-privacy-shield.zip`, and builds the website into `dist/`. The archive has `manifest.json` at its root.
+`npm run build` type-checks the website and extension, bundles extension dependencies, creates `public/downloads/suwenbox-privacy-shield.zip` and `public/extension-version.json`, then builds the website into `dist/`. The archive has `manifest.json` at its root. Netlify headers disable caching for version metadata.
 
 For a controlled browser check, start `npm run test:live-fixture`, load `http://127.0.0.1:4178/` in a Chromium browser with the unpacked extension, start a live scan, then use the page buttons to issue real loopback script/image requests. Stop the fixture with Ctrl+C. This is a manual test fixture, not an automated browser-extension test and it performs no external requests.
 

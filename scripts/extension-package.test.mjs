@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
 import { test } from 'node:test'
+import { parseVersionMetadata } from '../extension/src/update.ts'
 import { buildExtension } from './build-extension.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -58,16 +60,20 @@ function crc32(buffer) {
 test('extension build produces a valid ZIP with root manifest and referenced assets', () => {
   return buildExtension().then(() => {
   const entries = extractEntries(readFileSync(archivePath))
+  const manifest = JSON.parse(entries.get('manifest.json').toString())
   assert.ok(entries.has('manifest.json'))
   assert.ok(entries.has('popup.html'))
   assert.ok(entries.has('dashboard.html'))
   assert.ok(entries.has('live.html'))
   assert.ok(entries.has('live.css'))
   assert.ok(entries.has('src/live.js'))
+  assert.ok(entries.has('src/updateBackground.js'))
   assert.ok(entries.has('src/popup.js'))
   assert.ok(entries.has('src/dashboard.js'))
-  assert.deepEqual(JSON.parse(entries.get('manifest.json').toString()).manifest_version, 3)
-  assert.equal(JSON.parse(entries.get('manifest.json').toString()).version, '1.1.0')
+  assert.deepEqual(manifest.manifest_version, 3)
+  assert.equal(manifest.version, '1.2.0')
+  assert.equal(manifest.background.service_worker, 'src/updateBackground.js')
+  assert.ok(manifest.permissions.includes('alarms'))
   assert.match(entries.get('popup.html').toString(), /src\/popup\.js/)
   assert.match(entries.get('dashboard.html').toString(), /src\/dashboard\.js/)
   assert.ok(entries.has('data/tracker-domains.json'))
@@ -75,6 +81,13 @@ test('extension build produces a valid ZIP with root manifest and referenced ass
   assert.ok(entries.has('data/licenses/MPL-2.0.txt'))
   assert.ok(entries.has('data/licenses/TLDTS-MIT.txt'))
   assert.ok(entries.has('THIRD_PARTY_NOTICES.txt'))
+  const metadata = JSON.parse(readFileSync(join(root, 'public', 'extension-version.json'), 'utf8'))
+  assert.ok(parseVersionMetadata(metadata))
+  assert.equal(metadata.version, manifest.version)
+  assert.equal(metadata.sha256, createHash('sha256').update(readFileSync(archivePath)).digest('hex'))
+  assert.equal(metadata.downloadUrl, 'https://suwenbox.netlify.app/downloads/suwenbox-privacy-shield.zip')
+  const headers = readFileSync(join(root, 'public', '_headers'), 'utf8')
+  assert.match(headers, /\/extension-version\.json\s+Cache-Control: no-cache, no-store, must-revalidate/)
   assert.doesNotMatch(entries.get('src/popup.js').toString(), /from ["']tldts["']/)
   })
 })

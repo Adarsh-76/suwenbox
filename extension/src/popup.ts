@@ -11,6 +11,7 @@ import {
 } from './blocker.js'
 import { pruneReports, retainReports } from './history.js'
 import { createLiveSession } from './liveScan.js'
+import { compareVersions, parseVersionMetadata } from './update.js'
 
 const domainElement = document.querySelector<HTMLElement>('#site-domain')!
 const scanButton = document.querySelector<HTMLButtonElement>('#scan-button')!
@@ -23,6 +24,118 @@ let latestReport: PageReport | undefined
 let selectedOrigin: string | undefined
 let allowlist: string[] = []
 let activeProtectionCategories: ProtectionCategory[] = []
+const updateOrigin = 'https://suwenbox.netlify.app/*'
+const installedVersion = chrome.runtime.getManifest().version
+
+function renderUpdateState(saved: Record<string, unknown>, force = false) {
+  const status = document.querySelector<HTMLElement>('#update-status')!
+  const details = document.querySelector<HTMLElement>('#update-details')!
+  const badge = document.querySelector<HTMLElement>('#update-badge')!
+  const metadata = parseVersionMetadata(saved.extensionUpdateMetadata ?? saved.metadata)
+  const checkStatus = saved.extensionUpdateStatus ?? saved.status
+  const updateAvailable = checkStatus === 'available' && metadata !== null
+    && compareVersions(metadata.version, installedVersion) > 0
+  const remindAt = typeof saved.extensionUpdateRemindAt === 'number' ? saved.extensionUpdateRemindAt : 0
+  const postponed = !force && remindAt > Date.now()
+
+  badge.hidden = !updateAvailable || postponed
+  details.hidden = !updateAvailable || postponed
+  if (updateAvailable && metadata) {
+    document.querySelector<HTMLElement>('#installed-version')!.textContent = installedVersion
+    document.querySelector<HTMLElement>('#latest-version')!.textContent = metadata.version
+    const notes = document.querySelector<HTMLUListElement>('#update-notes')!
+    notes.replaceChildren()
+    for (const note of metadata.changelog) {
+      const item = document.createElement('li')
+      item.textContent = note
+      notes.append(item)
+    }
+    const download = document.querySelector<HTMLAnchorElement>('#download-update')!
+    download.href = metadata.downloadUrl
+  }
+
+  switch (checkStatus) {
+    case 'current': status.textContent = `You have the latest version (${installedVersion}).`; break
+    case 'available': status.textContent = updateAvailable ? 'A newer version is ready to download.' : `Installed version: ${installedVersion}.`; break
+    case 'offline': status.textContent = 'Could not check while offline. Your installed version is unchanged.'; break
+    case 'invalid': status.textContent = 'Update metadata could not be verified. No update was downloaded.'; break
+    case 'permission-required': status.textContent = 'Grant SuwenBox site access to check public release metadata.'; break
+    default: status.textContent = `Installed version: ${installedVersion}.`
+  }
+}
+
+chrome.storage.local.get([
+  'autoUpdateChecks',
+  'extensionUpdateStatus',
+  'extensionUpdateMetadata',
+  'extensionUpdateCheckedAt',
+  'extensionUpdateRemindAt',
+], (saved) => {
+  const preference = document.querySelector<HTMLInputElement>('#auto-update-checks')!
+  preference.checked = saved.autoUpdateChecks === true
+  renderUpdateState(saved)
+  if (preference.checked && typeof saved.extensionUpdateCheckedAt !== 'number') {
+    chrome.runtime.sendMessage({ type: 'CHECK_EXTENSION_UPDATE' }, (reply) => {
+      if (chrome.runtime.lastError || !reply || typeof reply !== 'object') return
+      renderUpdateState(reply as Record<string, unknown>)
+    })
+  }
+})
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local') return
+  const keys = ['autoUpdateChecks', 'extensionUpdateStatus', 'extensionUpdateMetadata', 'extensionUpdateCheckedAt', 'extensionUpdateRemindAt']
+  if (!keys.some((key) => changes[key])) return
+  chrome.storage.local.get(keys, renderUpdateState)
+})
+
+document.querySelector<HTMLInputElement>('#auto-update-checks')!.addEventListener('change', (event) => {
+  const preference = event.currentTarget as HTMLInputElement
+  if (!preference.checked) {
+    chrome.storage.local.set({ autoUpdateChecks: false })
+    return
+  }
+  chrome.permissions.request({ origins: [updateOrigin] }, (granted) => {
+    if (chrome.runtime.lastError || !granted) {
+      preference.checked = false
+      document.querySelector<HTMLElement>('#update-status')!.textContent = 'Update checks remain off because SuwenBox site access was not granted.'
+      return
+    }
+    chrome.storage.local.set({ autoUpdateChecks: true, extensionUpdateRemindAt: 0 })
+    chrome.runtime.sendMessage({ type: 'CHECK_EXTENSION_UPDATE' }, (reply) => {
+      if (chrome.runtime.lastError || !reply || typeof reply !== 'object') return
+      renderUpdateState(reply as Record<string, unknown>)
+    })
+  })
+})
+
+document.querySelector<HTMLButtonElement>('#check-updates')!.addEventListener('click', () => {
+  const status = document.querySelector<HTMLElement>('#update-status')!
+  const button = document.querySelector<HTMLButtonElement>('#check-updates')!
+  button.disabled = true
+  status.textContent = 'Checking the public release metadata…'
+  chrome.permissions.request({ origins: [updateOrigin] }, (granted) => {
+    if (chrome.runtime.lastError || !granted) {
+      status.textContent = 'Could not check updates without access to the SuwenBox release metadata.'
+      button.disabled = false
+      return
+    }
+    chrome.runtime.sendMessage({ type: 'CHECK_EXTENSION_UPDATE' }, (reply) => {
+      button.disabled = false
+      if (chrome.runtime.lastError || !reply || typeof reply !== 'object') {
+        status.textContent = 'Could not contact the update checker. Your installed version is unchanged.'
+        return
+      }
+      renderUpdateState(reply as Record<string, unknown>, true)
+    })
+  })
+})
+
+document.querySelector<HTMLButtonElement>('#remind-later')!.addEventListener('click', () => {
+  chrome.storage.local.set({ extensionUpdateRemindAt: Date.now() + 24 * 60 * 60 * 1000 })
+  document.querySelector<HTMLElement>('#update-details')!.hidden = true
+  document.querySelector<HTMLElement>('#update-status')!.textContent = 'Update reminder postponed for 24 hours.'
+})
 
 document.querySelector<HTMLButtonElement>('#start-live')!.addEventListener('click', () => {
   const status = document.querySelector<HTMLElement>('#live-status')!

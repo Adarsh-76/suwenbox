@@ -9,7 +9,7 @@
     "build": "tsc -b && npm run build:extension && vite build",
     "build:extension": "node scripts/build-extension.mjs",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/privacy/privacy.test.ts src/privacy/advancedTools.test.ts extension/src/scanner.test.ts extension/src/cleanup.test.ts extension/src/blocker.test.ts extension/src/history.test.ts extension/src/live.test.ts extension/src/liveObserver.test.ts scripts/extension-package.test.mjs",
+    "test": "node --experimental-strip-types --test src/privacy/privacy.test.ts src/privacy/advancedTools.test.ts extension/src/scanner.test.ts extension/src/cleanup.test.ts extension/src/blocker.test.ts extension/src/history.test.ts extension/src/live.test.ts extension/src/liveObserver.test.ts extension/src/update.test.ts scripts/extension-metadata.test.mjs scripts/extension-package.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

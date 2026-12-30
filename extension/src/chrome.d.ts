@@ -14,6 +14,11 @@ interface ExtensionStorageArea {
   remove(keys: string | string[], callback?: () => void): void
 }
 
+interface ExtensionStorageChange {
+  oldValue?: unknown
+  newValue?: unknown
+}
+
 declare const chrome: {
   tabs: {
     query(query: { active: boolean; currentWindow: boolean }, callback: (tabs: ExtensionTab[]) => void): void
@@ -51,16 +56,34 @@ declare const chrome: {
     }, callback: () => void): void
   }
   permissions: {
-    request(permissions: { permissions: string[]; origins?: string[] }, callback: (granted: boolean) => void): void
+    request(permissions: { permissions?: string[]; origins?: string[] }, callback: (granted: boolean) => void): void
     contains(permissions: { permissions?: string[]; origins?: string[] }, callback: (contains: boolean) => void): void
     remove(permissions: { permissions?: string[]; origins?: string[] }, callback: (removed: boolean) => void): void
   }
   storage: {
     local: ExtensionStorageArea
     session: ExtensionStorageArea
+    onChanged: {
+      addListener(callback: (changes: Record<string, ExtensionStorageChange>, areaName: string) => void): void
+    }
+  }
+  alarms: {
+    create(name: string, alarmInfo: { delayInMinutes?: number; periodInMinutes?: number }): void
+    clear(name: string, callback?: (wasCleared: boolean) => void): void
+    onAlarm: {
+      addListener(callback: (alarm: { name: string }) => void): void
+    }
   }
   runtime: {
+    id: string
     lastError?: { message?: string }
     getURL(path: string): string
+    getManifest(): { version: string }
+    sendMessage(message: unknown, callback?: (response: unknown) => void): void
+    onInstalled: { addListener(callback: () => void): void }
+    onStartup: { addListener(callback: () => void): void }
+    onMessage: {
+      addListener(callback: (message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => boolean | void): void
+    }
   }
 }

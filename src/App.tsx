@@ -9,6 +9,7 @@ import InfoPage from './pages/InfoPage'
 import LandingPage from './pages/LandingPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ToolsPage from './pages/ToolsPage'
+import UpdatesPage from './pages/UpdatesPage'
 
 function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -23,6 +24,7 @@ function AppLayout() {
       '/tools': 'Privacy tools — SuwenBox',
       '/guide': 'Privacy guide — SuwenBox',
       '/extension': 'Browser extension — SuwenBox',
+      '/updates': 'Extension updates — SuwenBox',
       '/privacy-shield': 'Privacy Shield — SuwenBox',
       '/tracker-inspector': 'Tracker Inspector — SuwenBox',
       '/cleanup': 'Cleanup Center — SuwenBox',
@@ -39,6 +41,7 @@ function AppLayout() {
     { to: '/tools', label: 'Privacy tools', icon: 'lock' as const },
     { to: '/guide', label: 'Privacy guide', icon: 'shield' as const },
     { to: '/extension', label: 'Browser extension', icon: 'download' as const },
+    { to: '/updates', label: 'Extension updates', icon: 'external' as const },
     { to: '/privacy-shield', label: 'Privacy Shield', icon: 'shield' as const },
     { to: '/tracker-inspector', label: 'Tracker inspector', icon: 'scan' as const },
     { to: '/cleanup', label: 'Cleanup center', icon: 'lock' as const },
@@ -63,6 +66,7 @@ function AppLayout() {
               <a href="#how-it-works">How it works</a>
               <Link to="/tools">Privacy tools</Link>
               <Link to="/extension">Browser extension</Link>
+              <Link to="/updates">Extension updates</Link>
               <Link className="button button--small button--primary" to="/dashboard">Start privacy scan</Link>
             </>
           ) : (
@@ -111,6 +115,7 @@ function AppLayout() {
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/guide" element={<GuidePage />} />
             <Route path="/extension" element={<ExtensionPage />} />
+            <Route path="/updates" element={<UpdatesPage />} />
             {['/privacy-shield', '/tracker-inspector', '/cleanup', '/faq', '/about', '/privacy', '/terms', '/contact'].map((path) => (
               <Route path={path} element={<InfoPage />} key={path} />
             ))}

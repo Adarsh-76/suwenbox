@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
 import { build as esbuildBuild } from 'esbuild'
+import { writeVersionMetadata } from './extension-metadata.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const source = join(root, 'extension')
@@ -94,7 +95,7 @@ export async function buildExtension() {
   execFileSync(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'), '--project', join(source, 'tsconfig.json'), '--noEmit'], { cwd: root, stdio: 'inherit' })
   await esbuildBuild({
     absWorkingDir: root,
-    entryPoints: [join(source, 'src', 'popup.ts'), join(source, 'src', 'dashboard.ts'), join(source, 'src', 'live.ts')],
+    entryPoints: [join(source, 'src', 'popup.ts'), join(source, 'src', 'dashboard.ts'), join(source, 'src', 'live.ts'), join(source, 'src', 'updateBackground.ts')],
     outdir: join(build, 'src'),
     bundle: true,
     format: 'esm',
@@ -122,11 +123,13 @@ export async function buildExtension() {
   }
 
   const files = collectFiles(build)
-  if (!files.some(([name]) => name === 'manifest.json') || !files.some(([name]) => name === 'src/popup.js') || !files.some(([name]) => name === 'src/live.js')) {
+  if (!files.some(([name]) => name === 'manifest.json') || !files.some(([name]) => name === 'src/popup.js') || !files.some(([name]) => name === 'src/live.js') || !files.some(([name]) => name === 'src/updateBackground.js')) {
     throw new Error('Extension archive is missing its manifest or compiled popup.')
   }
   mkdirSync(outputDirectory, { recursive: true })
   writeFileSync(archivePath, makeZip(files))
+  const metadata = writeVersionMetadata(root)
+  console.log(`Generated ${relative(root, join(root, 'public', 'extension-version.json'))} for version ${metadata.version}.`)
   console.log(`Built ${relative(root, archivePath)} (${files.length} files).`)
 }
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://suwenbox.netlify.app; object-src 'none'; base-uri 'none'" />
     <title>SuwenBox Privacy Shield</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
@@ -14,6 +14,20 @@
         <span class="brand-mark" aria-hidden="true">S</span>
         <span><strong>SuwenBox</strong><small>Privacy Shield</small></span>
       </header>
+      <section class="updates-panel" aria-labelledby="updates-heading">
+        <h2 id="updates-heading">Extension updates <span id="update-badge" class="update-badge" hidden>Update available</span></h2>
+        <p class="privacy-note">Optional checks contact SuwenBox for public release metadata. No scan results, page addresses, or browsing information are sent; the hosting provider may process basic connection details such as your IP address. Enabling automatic checks requests optional SuwenBox site access and adds about one request per day.</p>
+        <label class="update-preference"><input id="auto-update-checks" type="checkbox" /> Check automatically about once every 24 hours</label>
+        <button id="check-updates" class="secondary" type="button">Check for updates</button>
+        <p id="update-status" role="status" aria-live="polite">Installed version: loading…</p>
+        <div id="update-details" hidden>
+          <p><strong>Current:</strong> <span id="installed-version"></span> · <strong>Latest:</strong> <span id="latest-version"></span></p>
+          <ul id="update-notes"></ul>
+          <a id="download-update" class="update-download" href="https://suwenbox.netlify.app/updates" target="_blank" rel="noopener noreferrer">Download update</a>
+          <a class="update-instructions" href="https://suwenbox.netlify.app/updates#installation" target="_blank" rel="noopener noreferrer">Installation instructions</a>
+          <button id="remind-later" class="text-button" type="button">Remind me later</button>
+        </div>
+      </section>
       <p class="eyebrow">CURRENT WEBSITE</p>
       <p id="site-domain" class="domain">Open a website tab to scan</p>
       <p class="privacy-note">Scans start only when you choose. Page content, full URLs, and credentials are never saved.</p>
@@ -92,7 +106,7 @@
           <button id="reset-protection" class="text-button" type="button">Restore default protection settings</button>
         </details>
       <button id="clear-data" class="text-button" type="button">Delete saved SuwenBox reports</button>
-      <footer>No telemetry · No remote connections · Local results</footer>
+      <footer>No telemetry · update requests are opt-in · scan results stay local</footer>
     </main>
     <script type="module" src="src/popup.js"></script>
   </body>

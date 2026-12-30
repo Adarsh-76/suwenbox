@@ -2,7 +2,7 @@
 
 ## Product direction
 
-Free, local-first privacy education. No backend, accounts, paid APIs, analytics, telemetry, or remote runtime services. Browser scans are observations, not proof of collection, an anonymity guarantee, or a risk score.
+Free, local-first privacy education. No application backend, accounts, paid APIs, analytics, or telemetry. Remote requests are limited to the opt-in extension update checker and public static release metadata. Browser scans are observations, not proof of collection, an anonymity guarantee, or a risk score.
 
 ## Phase 2 implementation
 
@@ -20,6 +20,12 @@ The current implementation includes:
 - Website Deep Audit combines browser-exposure checks with a local resource snapshot of the SuwenBox page, local classification, non-score exposure findings, actions, and opt-in in-memory comparison. The website cannot inspect another tab or query extension protection state.
 - Extension Live Scan is an explicit, selected-tab PerformanceObserver session with a Resource Timing baseline, 30-second to 5-minute duration, pause/resume/stop/cancel, session-only host-level events, category charts, timeline, connection map, filtering, and local exports.
 - Phase 3 source, test, and limitation status is tracked in [PHASE3_COMPLETION.md](PHASE3_COMPLETION.md).
+
+## Extension update management
+
+- The Manifest V3 version is the source of truth. The extension build regenerates the ZIP and `/extension-version.json`; the generated metadata contains dated release notes, download URL, SHA-256, and release history.
+- The extension update checker is off by default, uses explicit optional permission to request public metadata, and schedules checks at 24-hour intervals when enabled. Manual checks remain available. Unpacked installations require a user-driven download and reload.
+- The `/updates` center displays version history, checksum, compatibility, and manual update instructions. Chrome Web Store / Edge Add-ons distribution is not yet published; when it is, browser-managed store updates should replace the manual ZIP update path.
 
 ## Remaining work and limits
 
