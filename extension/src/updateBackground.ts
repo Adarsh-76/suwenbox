@@ -49,27 +49,32 @@ function saveProtectionStatus(status: ProtectionStatus, callback: () => void) {
 }
 
 let protectionReconciling = false
-let protectionReconcilePending = false
 let protectionPermissionRevoked = false
-const protectionReconcileWaiters: Array<(status: ProtectionStatus) => void> = []
+const protectionOperations: Array<() => void> = []
+
+function enqueueProtectionOperation(operation: () => void) {
+  protectionOperations.push(operation)
+  runNextProtectionOperation()
+}
+
+function runNextProtectionOperation() {
+  if (protectionReconciling) return
+  const operation = protectionOperations.shift()
+  if (!operation) return
+  protectionReconciling = true
+  operation()
+}
+
+function finishProtectionOperation() {
+  protectionReconciling = false
+  runNextProtectionOperation()
+}
 
 function reconcileProtection(reply?: (status: ProtectionStatus) => void) {
-  if (reply) protectionReconcileWaiters.push(reply)
-  if (protectionReconciling) {
-    protectionReconcilePending = true
-    return
-  }
-  protectionReconciling = true
-  const run = () => reconcileProtectionState((status) => {
-    if (protectionReconcilePending) {
-      protectionReconcilePending = false
-      run()
-      return
-    }
-    protectionReconciling = false
-    for (const waiter of protectionReconcileWaiters.splice(0)) waiter(status)
-  })
-  run()
+  enqueueProtectionOperation(() => reconcileProtectionState((status) => {
+    reply?.(status)
+    finishProtectionOperation()
+  }))
 }
 
 function reconcileProtectionState(reply: (status: ProtectionStatus) => void) {
@@ -86,77 +91,192 @@ function reconcileProtectionState(reply: (status: ProtectionStatus) => void) {
         .filter((value): value is string => Boolean(value))
       : []
 
-    chrome.permissions.contains({ permissions: ['declarativeNetRequest'] }, (granted) => {
-      const canRun = shouldProtectionRun(enabled, !chrome.runtime.lastError && granted, protectionPermissionRevoked)
-      if (!canRun) {
-        setProtectionBadge(false)
-        if (enabled) {
-          protectionPermissionRevoked = true
-          chrome.storage.local.set({
-            protectionEnabled: false,
-            protectionPermissionRevoked: true,
-            protectionRuntimeStatus: 'permission-required',
-          }, () => {
-            reply('permission-required')
-          })
-          return
-        }
-        if (protectionPermissionRevoked) {
-          saveProtectionStatus('permission-required', () => reply('permission-required'))
-          return
-        }
-        saveProtectionStatus('disabled', () => reply('disabled'))
-        return
-      }
-
-      if (!enabled) {
-        setProtectionBadge(false)
-        chrome.declarativeNetRequest.getDynamicRules((existing) => {
-          if (chrome.runtime.lastError) {
-            saveProtectionStatus('error', () => reply('error'))
-            return
-          }
-          const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
-          if (!removeRuleIds.length) {
-            saveProtectionStatus('disabled', () => reply('disabled'))
-            return
-          }
-          chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: [] }, () => {
-            const status = chrome.runtime.lastError ? 'error' : 'disabled'
-            saveProtectionStatus(status, () => reply(status))
-          })
+    const canRun = shouldProtectionRun(enabled, true, protectionPermissionRevoked)
+    if (!canRun) {
+      setProtectionBadge(false)
+      if (enabled) {
+        protectionPermissionRevoked = true
+        chrome.storage.local.set({
+          protectionEnabled: false,
+          protectionPermissionRevoked: true,
+          protectionRuntimeStatus: 'permission-required',
+        }, () => {
+          reply('permission-required')
         })
         return
       }
-
-      const desired = protectionRulesForPreferences(enabled, categories, exceptions)
-      if (!desired.length) {
-        setProtectionBadge(false)
-        chrome.storage.local.set({ protectionEnabled: false, protectionRuntimeStatus: 'disabled' }, () => reply('disabled'))
+      if (protectionPermissionRevoked) {
+        saveProtectionStatus('permission-required', () => reply('permission-required'))
         return
       }
+      saveProtectionStatus('disabled', () => reply('disabled'))
+      return
+    }
 
+    if (!enabled) {
+      setProtectionBadge(false)
       chrome.declarativeNetRequest.getDynamicRules((existing) => {
         if (chrome.runtime.lastError) {
           saveProtectionStatus('error', () => reply('error'))
           return
         }
-        const owned = existing.filter(({ id }) => id >= protectionRuleIdStart && id < protectionRuleIdEnd)
-        if (protectionRulesMatch(owned as BlockingRule[], desired)) {
-          setProtectionBadge(true)
-          saveProtectionStatus('active', () => reply('active'))
+        const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
+        if (!removeRuleIds.length) {
+          saveProtectionStatus('disabled', () => reply('disabled'))
           return
         }
+        chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: [] }, () => {
+          const status = chrome.runtime.lastError ? 'error' : 'disabled'
+          saveProtectionStatus(status, () => reply(status))
+        })
+      })
+      return
+    }
 
-        const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
-        chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: desired }, () => {
+    const desired = protectionRulesForPreferences(enabled, categories, exceptions)
+    if (!desired.length) {
+      setProtectionBadge(false)
+      chrome.storage.local.set({ protectionEnabled: false, protectionRuntimeStatus: 'disabled' }, () => reply('disabled'))
+      return
+    }
+
+    chrome.declarativeNetRequest.getDynamicRules((existing) => {
+      if (chrome.runtime.lastError) {
+        saveProtectionStatus('error', () => reply('error'))
+        return
+      }
+      const owned = existing.filter(({ id }) => id >= protectionRuleIdStart && id < protectionRuleIdEnd)
+      if (protectionRulesMatch(owned as BlockingRule[], desired)) {
+        setProtectionBadge(true)
+        saveProtectionStatus('active', () => reply('active'))
+        return
+      }
+
+      const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
+      chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: desired }, () => {
+        if (chrome.runtime.lastError) {
+          setProtectionBadge(false)
+          saveProtectionStatus('error', () => reply('error'))
+          return
+        }
+        chrome.declarativeNetRequest.getDynamicRules((installed) => {
           if (chrome.runtime.lastError) {
+            setProtectionBadge(false)
+            saveProtectionStatus('error', () => reply('error'))
+            return
+          }
+          const actual = installed.filter(({ id }) => id >= protectionRuleIdStart && id < protectionRuleIdEnd)
+          if (!protectionRulesMatch(actual as BlockingRule[], desired)) {
             setProtectionBadge(false)
             saveProtectionStatus('error', () => reply('error'))
             return
           }
           setProtectionBadge(true)
           saveProtectionStatus('active', () => reply('active'))
+        })
+      })
+    })
+  })
+}
+
+interface EnableProtectionReply {
+  ok: boolean
+  status: ProtectionStatus
+  error?: string
+}
+
+function enableProtection(
+  categories: ProtectionCategory[],
+  exceptions: string[],
+  reply: (result: EnableProtectionReply) => void,
+) {
+  enqueueProtectionOperation(() => {
+    const selected = [...new Set(categories)].filter((value) => protectionCategories.includes(value))
+    const sites = [...new Set(exceptions.map(validateAllowlistDomain).filter((value): value is string => Boolean(value)))]
+    if (selected.length === 0 || selected.length !== categories.length) {
+      reply({ ok: false, status: 'disabled', error: 'Choose at least one supported protection category.' })
+      finishProtectionOperation()
+      return
+    }
+
+    const desired = protectionRulesForPreferences(true, selected, sites)
+    if (!desired.length) {
+      reply({ ok: false, status: 'disabled', error: 'No blocking rules were generated for the selected categories.' })
+      finishProtectionOperation()
+      return
+    }
+
+    const installError = (message: string) => {
+      setProtectionBadge(false)
+      const finishWithError = (error: string) => {
+        chrome.storage.local.set({
+          protectionEnabled: false,
+          protectionRuntimeStatus: 'error',
+        }, () => {
+          const storageError = chrome.runtime.lastError?.message
+          reply({
+            ok: false,
+            status: 'error',
+            error: storageError ? `${error} Could not save OFF status: ${storageError}` : error,
+          })
+          finishProtectionOperation()
+        })
+      }
+      chrome.declarativeNetRequest.getDynamicRules((installed) => {
+        if (chrome.runtime.lastError) {
+          finishWithError(`${message} Could not verify cleanup of any partial rules: ${chrome.runtime.lastError.message ?? 'Unknown browser error.'}`)
+          return
+        }
+        const removeRuleIds = rulesForDisabledProtection(installed.map(({ id }) => id))
+        if (!removeRuleIds.length) {
+          finishWithError(message)
+          return
+        }
+        chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: [] }, () => {
+          const cleanupError = chrome.runtime.lastError?.message
+          finishWithError(cleanupError ? `${message} Could not remove partial rules: ${cleanupError}` : message)
+        })
+      })
+    }
+
+    chrome.declarativeNetRequest.getDynamicRules((existing) => {
+      if (chrome.runtime.lastError) {
+        installError(`Could not inspect installed rules: ${chrome.runtime.lastError.message ?? 'Unknown browser error.'}`)
+        return
+      }
+      const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
+      chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: desired }, () => {
+        if (chrome.runtime.lastError) {
+          installError(`Could not install tracker rules: ${chrome.runtime.lastError.message ?? 'Unknown browser error.'}`)
+          return
+        }
+        chrome.declarativeNetRequest.getDynamicRules((installed) => {
+          if (chrome.runtime.lastError) {
+            installError(`Rules were submitted, but verification failed: ${chrome.runtime.lastError.message ?? 'Unknown browser error.'}`)
+            return
+          }
+          const owned = installed.filter(({ id }) => id >= protectionRuleIdStart && id < protectionRuleIdEnd) as BlockingRule[]
+          if (!protectionRulesMatch(owned, desired)) {
+            installError('The browser did not install the complete selected tracker rule set. Protection remains OFF.')
+            return
+          }
+
+          chrome.storage.local.set({
+            protectionEnabled: true,
+            protectionPermissionRevoked: false,
+            protectionCategories: selected,
+            protectionAllowlist: sites,
+            protectionRuntimeStatus: 'active',
+          }, () => {
+            if (chrome.runtime.lastError) {
+              installError(`Rules are installed but could not save protection settings: ${chrome.runtime.lastError.message ?? 'Unknown browser error.'}`)
+              return
+            }
+            protectionPermissionRevoked = false
+            setProtectionBadge(true)
+            reply({ ok: true, status: 'active' })
+            finishProtectionOperation()
+          })
         })
       })
     })
@@ -302,6 +422,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const source = sender as { id?: unknown; url?: unknown }
     if (source.id !== chrome.runtime.id || typeof source.url !== 'string' || !source.url.startsWith(chrome.runtime.getURL(''))) return
     reconcileProtection((status) => sendResponse({ status }))
+    return true
+  }
+  if (message && typeof message === 'object' && (message as { type?: unknown }).type === 'ENABLE_GLOBAL_PROTECTION') {
+    const source = sender as { id?: unknown; url?: unknown }
+    if (source.id !== chrome.runtime.id || typeof source.url !== 'string' || !source.url.startsWith(chrome.runtime.getURL(''))) return
+    const request = message as { categories?: unknown; exceptions?: unknown }
+    if (!Array.isArray(request.categories) || !request.categories.every((value) => typeof value === 'string')
+      || !Array.isArray(request.exceptions) || !request.exceptions.every((value) => typeof value === 'string')) return
+    enableProtection(request.categories as ProtectionCategory[], request.exceptions, sendResponse)
     return true
   }
   if (!message || typeof message !== 'object' || (message as { type?: unknown }).type !== 'CHECK_EXTENSION_UPDATE') return

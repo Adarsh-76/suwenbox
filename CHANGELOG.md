@@ -4,6 +4,13 @@
 
 - No unreleased changes.
 
+## 1.2.3 - 2026-12-30
+
+- Moved `declarativeNetRequest` to required extension permissions; `browsingData` remains optional.
+- Made the protection consent dialog directly install and verify selected global rules without a redundant confirmation or unsupported runtime permission request.
+- Save protection as enabled only after browser rule verification; show activation errors and retain explicit OFF behavior on denial or failure.
+- Serialize background protection changes to avoid conflicts with startup reconciliation and concurrent popup actions.
+
 ## 1.2.2 - 2026-12-30
 
 - Added persistent global tracker protection with an explicit master toggle, automatic category updates, startup/update reconciliation, and actual installed-rule status.

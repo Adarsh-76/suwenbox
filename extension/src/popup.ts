@@ -484,6 +484,7 @@ retentionSelect.addEventListener('change', () => {
 
 const protectionStatus = document.querySelector<HTMLElement>('#protection-status')!
 const protectionInputs = document.querySelectorAll<HTMLInputElement>('[data-protection]')
+const protectionCategoriesFieldset = document.querySelector<HTMLFieldSetElement>('#protection-categories')!
 const allowlistItems = document.querySelector<HTMLUListElement>('#allowlist-items')!
 const protectionToggle = document.querySelector<HTMLInputElement>('#global-protection-toggle')!
 const selectAllProtection = document.querySelector<HTMLInputElement>('#select-all-protection')!
@@ -508,6 +509,8 @@ function updateCategoryControls() {
 
 function setProtectionStatus(status: string) {
   protectionCard.dataset.state = status
+  protectionToggle.disabled = false
+  protectionCategoriesFieldset.disabled = false
   protectionToggle.checked = status === 'active'
   if (status === 'active') {
     protectionTitle.textContent = 'Protection ON'
@@ -524,8 +527,8 @@ function setProtectionStatus(status: string) {
     protectionStatus.textContent = 'Protection OFF · Tracker blocking is currently disabled'
   } else if (status === 'permission-required') {
     protectionTitle.textContent = 'Protection OFF'
-    protectionDescription.textContent = 'Tracker blocking permission is not available'
-    protectionStatus.textContent = 'Protection OFF · Permission was revoked or has not been granted. Enable protection to authorize it again.'
+    protectionDescription.textContent = 'The browser blocking capability is unavailable'
+    protectionStatus.textContent = 'Protection OFF · The browser could not access its required blocking capability. Try enabling again or review extension permissions.'
   } else {
     protectionTitle.textContent = 'Protection status unavailable'
     protectionDescription.textContent = 'The browser could not verify installed blocking rules'
@@ -610,6 +613,12 @@ function saveProtectionPreferences(enabled: boolean) {
     protectionCategories: selectedProtectionCategories(),
     protectionAllowlist: allowlist,
   }, () => {
+    if (chrome.runtime.lastError) {
+      protectionToggle.disabled = false
+      setProtectionStatus('error')
+      protectionStatus.textContent = `Could not save protection settings: ${chrome.runtime.lastError.message ?? 'Unknown storage error.'}`
+      return
+    }
     renderAllowlist()
     refreshProtectionStatus()
   })
@@ -630,7 +639,6 @@ chrome.storage.local.get(['protectionEnabled', 'protectionCategories', 'protecti
   allowlist = Array.isArray(settings.protectionAllowlist)
     ? settings.protectionAllowlist.filter((value): value is string => typeof value === 'string').map(validateAllowlistDomain).filter((value): value is string => Boolean(value))
     : []
-  protectionToggle.checked = settings.protectionEnabled === true
   for (const input of protectionInputs) input.checked = configuredCategories.includes(input.dataset.protection as ProtectionCategory)
   updateCategoryControls()
   renderAllowlist()
@@ -665,6 +673,7 @@ protectionToggle.addEventListener('change', () => {
   const enabled = protectionToggle.checked
   const categories = selectedProtectionCategories()
   if (!enabled) {
+    protectionToggle.disabled = true
     saveProtectionPreferences(false)
     return
   }
@@ -673,44 +682,69 @@ protectionToggle.addEventListener('change', () => {
     protectionStatus.textContent = 'Select at least one category before enabling global protection.'
     return
   }
-  const permissionDetails = permissionOptions(
+  protectionToggle.checked = false
+  protectionToggle.disabled = true
+  const details = permissionOptions(
     'Enable global tracker protection?',
-    'declarativeNetRequest permission',
-    'This permission lets the browser apply local tracker-blocking rules across supported websites, even after the popup closes.',
-    'Only network destination domains are evaluated by the browser declarative blocking engine. SuwenBox does not read requests or browsing history.',
-    `Enable browser-native blocking for: ${categories.join(', ')}.`,
-    'All supported websites, except domains you explicitly pause.',
-    'Rules remain on this device and are not transmitted. Blocking may affect website features and can be turned off here.',
+    'Global tracker protection setting',
+    'Your click on Allow access is consent to install and activate the locally bundled blocking rules in the browser.',
+    'The browser evaluates destination domains against selected rules. SuwenBox does not read requests, page content, or browsing history.',
+    `Install and verify rules for: ${categories.join(', ')}.`,
+    'All supported websites except domains you explicitly pause.',
+    'No network activity is collected or sent. Blocking may affect site features. You can disable protection at any time.',
     'blocking',
   )
-  void requestOptionalAccess(['declarativeNetRequest'], [], permissionDetails).then(async (granted) => {
-    if (!granted) {
+  const activation = showDialog({
+    ...details,
+    kind: 'authorization',
+    allowLabel: 'Allow access',
+    denyLabel: 'Deny',
+    facts: [
+      ...details.facts,
+      { label: 'Selected categories', value: categories.join(', ') },
+      { label: 'Possible effects', value: 'Some sign-in, embeds, or other site features may be affected.' },
+      { label: 'Paused websites', value: allowlist.length ? allowlist.join(', ') : 'None configured.' },
+    ],
+  }, () => new Promise<boolean>((resolve) => {
+    chrome.runtime.sendMessage({
+      type: 'ENABLE_GLOBAL_PROTECTION',
+      categories,
+      exceptions: allowlist,
+    }, (response) => {
+      if (chrome.runtime.lastError) {
+        const error = chrome.runtime.lastError.message ?? 'The browser could not activate tracker protection.'
+        setProtectionStatus('error')
+        protectionStatus.textContent = `Protection remains OFF. ${error}`
+        resolve(false)
+        return
+      }
+      if (!response || typeof response !== 'object') {
+        setProtectionStatus('error')
+        protectionStatus.textContent = 'Protection remains OFF. The extension did not receive an activation result.'
+        resolve(false)
+        return
+      }
+      const result = response as { ok?: unknown; error?: unknown }
+      if (result.ok !== true) {
+        setProtectionStatus('error')
+        protectionStatus.textContent = `Protection remains OFF. ${typeof result.error === 'string' ? result.error : 'Rule installation failed.'}`
+        resolve(false)
+        return
+      }
+      setProtectionStatus('active')
+      showPermissionFeedback('Global Tracker Protection is ON. Installed rules were verified.')
+      resolve(true)
+    })
+  }))
+  void activation.then((allowed) => {
+    if (!allowed) {
       protectionToggle.checked = false
-      protectionStatus.textContent = permissionSnapshotReady
-        ? 'Protection remains OFF because permission was denied or cancelled.'
-        : 'Permission state is still loading. Try again shortly.'
-      return
+      if (!protectionStatus.textContent.includes('Protection remains OFF')) {
+        setProtectionStatus('disabled')
+        protectionStatus.textContent = 'Protection remains OFF. Activation was cancelled.'
+      }
+      protectionToggle.disabled = false
     }
-    const confirmed = await showDialog({
-      kind: 'warning',
-      title: 'Turn on global tracker protection?',
-      description: 'The browser will apply your selected blocking rules on supported websites until you turn protection off.',
-      facts: [
-        { label: 'Categories', value: categories.join(', ') },
-        { label: 'Coverage', value: 'Locally bundled tracker domains only; coverage is not comprehensive.' },
-        { label: 'Possible effects', value: 'Sign-in, embeds, media, or other website features may break.' },
-        { label: 'Exceptions', value: allowlist.length ? allowlist.join(', ') : 'None configured.' },
-      ],
-      privacy: 'This confirmation is separate from the browser permission request. No browsing information is collected. You can disable protection at any time.',
-      allowLabel: 'Turn protection on',
-      denyLabel: 'Cancel',
-    }, () => true)
-    if (!confirmed) {
-      protectionToggle.checked = false
-      protectionStatus.textContent = 'Protection setup cancelled. Blocking rules were not changed.'
-      return
-    }
-    saveProtectionPreferences(true)
   })
 })
 

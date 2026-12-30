@@ -1,15 +1,25 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "releaseDate": "2026-12-30",
   "changelog": [
-    "Added persistent global tracker protection with an explicit master toggle, automatic category updates, startup/update reconciliation, and actual installed-rule status.",
-    "Added a per-website pause switch with remembered registrable-domain exceptions and resume controls.",
-    "Added global ON/OFF and active-tab paused badges without collecting URLs or browsing history.",
-    "Protection remains off on first install; disabling it or revoking its optional permission cannot silently re-enable it."
+    "Moved `declarativeNetRequest` to required extension permissions; `browsingData` remains optional.",
+    "Made the protection consent dialog directly install and verify selected global rules without a redundant confirmation or unsupported runtime permission request.",
+    "Save protection as enabled only after browser rule verification; show activation errors and retain explicit OFF behavior on denial or failure.",
+    "Serialize background protection changes to avoid conflicts with startup reconciliation and concurrent popup actions."
   ],
   "downloadUrl": "https://suwenbox.netlify.app/downloads/suwenbox-privacy-shield.zip",
-  "sha256": "73b1e45d785f7c27a3b0dcfd1f427687e9bb132a736be2e08aec20a48ba30606",
+  "sha256": "114393b1e1b4bb2e434cd04360d6e178f46888c82420e8f9c4189532c04e208d",
   "releases": [
+    {
+      "version": "1.2.3",
+      "releaseDate": "2026-12-30",
+      "changelog": [
+        "Moved `declarativeNetRequest` to required extension permissions; `browsingData` remains optional.",
+        "Made the protection consent dialog directly install and verify selected global rules without a redundant confirmation or unsupported runtime permission request.",
+        "Save protection as enabled only after browser rule verification; show activation errors and retain explicit OFF behavior on denial or failure.",
+        "Serialize background protection changes to avoid conflicts with startup reconciliation and concurrent popup actions."
+      ]
+    },
     {
       "version": "1.2.2",
       "releaseDate": "2026-12-30",
@@ -59,5 +69,5 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T05:59:44.147Z"
+  "generatedAt": "2026-12-30T06:31:24.927Z"
 }

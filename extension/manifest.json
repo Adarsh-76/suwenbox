@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "SuwenBox Privacy Shield",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "User-initiated, on-device resource scans and time-limited live observation for the selected page.",
-  "permissions": ["activeTab", "alarms", "scripting", "storage"],
-  "optional_permissions": ["browsingData", "declarativeNetRequest"],
+  "permissions": ["activeTab", "alarms", "declarativeNetRequest", "scripting", "storage"],
+  "optional_permissions": ["browsingData"],
   "optional_host_permissions": ["http://*/*", "https://*/*", "https://suwenbox.netlify.app/*"],
   "background": {
     "service_worker": "src/updateBackground.js",

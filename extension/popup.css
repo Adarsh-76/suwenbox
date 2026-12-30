@@ -90,6 +90,7 @@ footer { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line);
 .protection-switch input:checked + span { border-color: #4ccf82; background: #17683c; box-shadow: 0 0 13px rgb(66 225 137 / 20%); }
 .protection-switch input:checked + span::after { transform: translateX(18px); background: #eafff0; }
 .protection-switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.protection-switch:has(input:disabled) { cursor: wait; opacity: .65; }
 #protection-status { margin: 8px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .protection-card[data-state="active"] #protection-status { color: #86dfa7; }
 .protection-saved-note { margin: 7px 2px; color: var(--muted); font-size: 9px; }
