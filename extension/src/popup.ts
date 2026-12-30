@@ -1,11 +1,8 @@
 import { analyzeResources, createPrivacyRecommendations, readPageResources, type PageReport } from './scanner.js'
 import { selectedCleanupTypes, validateCleanupOrigin, type CleanupCategory } from './cleanup.js'
 import {
-  buildBlockingRules,
   protectionCategories,
-  protectionRuleIdEnd,
-  protectionRuleIdStart,
-  rulesForDisabledProtection,
+  protectionDomainForSite,
   validateAllowlistDomain,
   type ProtectionCategory,
 } from './blocker.js'
@@ -24,7 +21,8 @@ const retentionSelect = document.querySelector<HTMLSelectElement>('#retention-da
 let latestReport: PageReport | undefined
 let selectedOrigin: string | undefined
 let allowlist: string[] = []
-let activeProtectionCategories: ProtectionCategory[] = []
+let currentTabId: number | undefined
+let currentProtectionDomain: string | undefined
 const updateOrigin = 'https://suwenbox.netlify.app/*'
 const installedVersion = chrome.runtime.getManifest().version
 const grantedPermissions = new Set<string>()
@@ -351,9 +349,11 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   }
   try {
     const url = new URL(tab.url)
+    currentTabId = tab.id
     domainElement.textContent = url.hostname || 'Restricted browser page'
     if (url.protocol === 'http:' || url.protocol === 'https:') {
       selectedOrigin = url.origin
+      currentProtectionDomain = protectionDomainForSite(tab.url)
       document.querySelector<HTMLElement>('#cleanup-origin')!.textContent = selectedOrigin
       document.querySelector<HTMLFieldSetElement>('#cleanup-options')!.disabled = false
       document.querySelector<HTMLButtonElement>('#cleanup-button')!.disabled = false
@@ -364,6 +364,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     domainElement.textContent = 'Restricted browser page'
     statusElement.textContent = 'Browser and extension pages cannot be scanned.'
   }
+  renderCurrentSiteException()
 })
 
 document.querySelector<HTMLButtonElement>('#cleanup-button')!.addEventListener('click', () => {
@@ -484,6 +485,13 @@ retentionSelect.addEventListener('change', () => {
 const protectionStatus = document.querySelector<HTMLElement>('#protection-status')!
 const protectionInputs = document.querySelectorAll<HTMLInputElement>('[data-protection]')
 const allowlistItems = document.querySelector<HTMLUListElement>('#allowlist-items')!
+const protectionToggle = document.querySelector<HTMLInputElement>('#global-protection-toggle')!
+const selectAllProtection = document.querySelector<HTMLInputElement>('#select-all-protection')!
+const pauseCurrentSite = document.querySelector<HTMLInputElement>('#pause-current-site')!
+const protectionCard = document.querySelector<HTMLElement>('#protection-card')!
+const protectionTitle = document.querySelector<HTMLElement>('#protection-state-title')!
+const protectionDescription = document.querySelector<HTMLElement>('#protection-state-description')!
+const protectionSiteLabel = document.querySelector<HTMLElement>('#protection-site-domain')!
 
 function selectedProtectionCategories(): ProtectionCategory[] {
   return [...protectionInputs]
@@ -492,63 +500,118 @@ function selectedProtectionCategories(): ProtectionCategory[] {
     .filter((category): category is ProtectionCategory => protectionCategories.includes(category as ProtectionCategory))
 }
 
+function updateCategoryControls() {
+  const selected = selectedProtectionCategories()
+  selectAllProtection.checked = selected.length === protectionCategories.length
+  selectAllProtection.indeterminate = selected.length > 0 && selected.length < protectionCategories.length
+}
+
+function setProtectionStatus(status: string) {
+  protectionCard.dataset.state = status
+  protectionToggle.checked = status === 'active'
+  if (status === 'active') {
+    protectionTitle.textContent = 'Protection ON'
+    protectionDescription.textContent = 'Protecting all supported websites'
+    const pausedCount = allowlist.length
+    protectionStatus.textContent = [
+      'Protection ON · Protecting all supported websites',
+      pausedCount ? `${pausedCount} website exception${pausedCount === 1 ? '' : 's'} paused` : '',
+      'Settings saved automatically',
+    ].filter(Boolean).join(' · ')
+  } else if (status === 'disabled') {
+    protectionTitle.textContent = 'Protection OFF'
+    protectionDescription.textContent = 'Tracker blocking is currently disabled'
+    protectionStatus.textContent = 'Protection OFF · Tracker blocking is currently disabled'
+  } else if (status === 'permission-required') {
+    protectionTitle.textContent = 'Protection OFF'
+    protectionDescription.textContent = 'Tracker blocking permission is not available'
+    protectionStatus.textContent = 'Protection OFF · Permission was revoked or has not been granted. Enable protection to authorize it again.'
+  } else {
+    protectionTitle.textContent = 'Protection status unavailable'
+    protectionDescription.textContent = 'The browser could not verify installed blocking rules'
+    protectionStatus.textContent = 'Protection status could not be verified. No blocked-request count is available.'
+  }
+  updateCurrentSiteException()
+  updateTabProtectionBadge(status)
+}
+
+function updateTabProtectionBadge(status: string) {
+  if (currentTabId === undefined) return
+  const paused = status === 'active' && Boolean(currentProtectionDomain) && allowlist.includes(currentProtectionDomain!)
+  const text = paused ? '||' : status === 'active' ? 'ON' : 'OFF'
+  chrome.action.setBadgeText({ text, tabId: currentTabId })
+  chrome.action.setBadgeBackgroundColor({
+    color: paused ? '#b87918' : status === 'active' ? '#16834a' : '#59635d',
+    tabId: currentTabId,
+  })
+  chrome.action.setTitle({
+    title: paused
+      ? `SuwenBox Privacy Shield · Protection paused for ${currentProtectionDomain}`
+      : `SuwenBox Privacy Shield · Protection ${status === 'active' ? 'ON' : 'OFF'}`,
+    tabId: currentTabId,
+  })
+}
+
+function updateCurrentSiteException() {
+  const available = Boolean(currentProtectionDomain)
+  pauseCurrentSite.disabled = !available || protectionCard.dataset.state !== 'active'
+  pauseCurrentSite.checked = available && allowlist.includes(currentProtectionDomain!)
+  protectionSiteLabel.textContent = !available
+    ? 'Open a supported website to manage its exception'
+    : pauseCurrentSite.checked && protectionCard.dataset.state === 'active'
+      ? `${currentProtectionDomain} · protection paused`
+      : currentProtectionDomain!
+  if (protectionCard.dataset.state) updateTabProtectionBadge(protectionCard.dataset.state)
+}
+
+function renderCurrentSiteException() {
+  updateCurrentSiteException()
+}
+
+function refreshProtectionStatus() {
+  chrome.runtime.sendMessage({ type: 'REFRESH_PROTECTION' }, (response) => {
+    if (chrome.runtime.lastError || !response || typeof response !== 'object'
+      || !['active', 'disabled', 'permission-required', 'error'].includes(String((response as { status?: unknown }).status))) {
+      setProtectionStatus('error')
+      return
+    }
+    setProtectionStatus(String((response as { status: string }).status))
+  })
+}
+
+chrome.permissions.onRemoved.addListener((removed) => {
+  if (removed.permissions?.includes('declarativeNetRequest')) refreshProtectionStatus()
+})
+
 function renderAllowlist() {
   allowlistItems.replaceChildren()
   for (const domain of allowlist) {
     const row = document.createElement('li')
     const name = document.createElement('span')
     const remove = document.createElement('button')
-    name.textContent = domain
+    name.textContent = `Protection paused for ${domain}`
     remove.className = 'secondary'
     remove.type = 'button'
-    remove.textContent = 'Remove'
-    remove.setAttribute('aria-label', `Remove ${domain} protection exception`)
+    remove.textContent = 'Resume'
+    remove.setAttribute('aria-label', `Resume protection for ${domain}`)
     remove.addEventListener('click', () => {
       allowlist = allowlist.filter((item) => item !== domain)
-      chrome.storage.local.set({ protectionAllowlist: allowlist })
-      renderAllowlist()
-      if (activeProtectionCategories.length) applyProtection(activeProtectionCategories, allowlist, true)
+      saveProtectionPreferences(protectionToggle.checked)
     })
     row.append(name, remove)
     allowlistItems.append(row)
   }
 }
 
-function applyProtection(categories: ProtectionCategory[], exceptions: string[], enabled: boolean) {
-  chrome.permissions.contains({ permissions: ['declarativeNetRequest'] }, (permissionGranted) => {
-    if (!permissionGranted) {
-      if (enabled) {
-        protectionStatus.textContent = 'Grant the optional blocking permission before enabling protection.'
-        return
-      }
-      activeProtectionCategories = []
-      chrome.storage.local.set({ protectionEnabled: false, protectionCategories: categories, protectionAllowlist: exceptions })
-      protectionStatus.textContent = 'Protection is off. No SuwenBox blocking rules are enabled.'
-      return
-    }
-    chrome.declarativeNetRequest.getDynamicRules((existing) => {
-      if (chrome.runtime.lastError) {
-        protectionStatus.textContent = chrome.runtime.lastError.message ?? 'Could not read protection rules.'
-        return
-      }
-      const removeRuleIds = rulesForDisabledProtection(existing.map(({ id }) => id))
-      const addRules = enabled ? buildBlockingRules(categories, exceptions) : []
-      chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules }, () => {
-        if (chrome.runtime.lastError) {
-          protectionStatus.textContent = chrome.runtime.lastError.message ?? 'The browser could not update local protection rules.'
-          return
-        }
-        activeProtectionCategories = enabled ? [...categories] : []
-        chrome.storage.local.set({
-          protectionEnabled: enabled,
-          protectionCategories: categories,
-          protectionAllowlist: exceptions,
-        })
-        protectionStatus.textContent = enabled
-          ? `Protection enabled: ${addRules.length} local rules configured. This is a rule count, not a blocked-request count.`
-          : 'Protection is off. No SuwenBox blocking rules are enabled.'
-      })
-    })
+function saveProtectionPreferences(enabled: boolean) {
+  chrome.storage.local.set({
+    protectionEnabled: enabled,
+    protectionPermissionRevoked: false,
+    protectionCategories: selectedProtectionCategories(),
+    protectionAllowlist: allowlist,
+  }, () => {
+    renderAllowlist()
+    refreshProtectionStatus()
   })
 }
 
@@ -567,98 +630,88 @@ chrome.storage.local.get(['protectionEnabled', 'protectionCategories', 'protecti
   allowlist = Array.isArray(settings.protectionAllowlist)
     ? settings.protectionAllowlist.filter((value): value is string => typeof value === 'string').map(validateAllowlistDomain).filter((value): value is string => Boolean(value))
     : []
-  activeProtectionCategories = []
+  protectionToggle.checked = settings.protectionEnabled === true
   for (const input of protectionInputs) input.checked = configuredCategories.includes(input.dataset.protection as ProtectionCategory)
+  updateCategoryControls()
   renderAllowlist()
-  chrome.permissions.contains({ permissions: ['declarativeNetRequest'] }, (permissionGranted) => {
-    if (!permissionGranted) {
-      protectionStatus.textContent = 'Protection is off by default. Blocking permission has not been requested.'
-      return
-    }
-    chrome.declarativeNetRequest.getDynamicRules((rules) => {
-      if (chrome.runtime.lastError) {
-        protectionStatus.textContent = 'The browser could not read protection status.'
-        return
-      }
-      const activeCount = rules.filter(({ id }) => id >= protectionRuleIdStart && id < protectionRuleIdEnd).length
-      if (activeCount) {
-        activeProtectionCategories = configuredCategories
-        protectionStatus.textContent = `Protection active: ${activeCount} local rules configured. Blocked-request counts are not available.`
-        return
-      }
-      if (settings.protectionEnabled === true) {
-        protectionStatus.textContent = 'Protection was configured but no rules are active; use Enable / apply to restore them.'
-        activeProtectionCategories = []
-        return
-      }
-      protectionStatus.textContent = 'Protection is off by default.'
-    })
-  })
+  refreshProtectionStatus()
 })
 
-document.querySelector<HTMLButtonElement>('#add-allowlist')!.addEventListener('click', () => {
-  const input = document.querySelector<HTMLInputElement>('#allowlist-domain')!
-  const domain = validateAllowlistDomain(input.value)
-  if (!domain) {
-    protectionStatus.textContent = 'Enter a valid registrable domain such as example.com.'
+function applyProtectionCategories() {
+  const categories = selectedProtectionCategories()
+  updateCategoryControls()
+  saveProtectionPreferences(protectionToggle.checked && categories.length > 0)
+  if (protectionToggle.checked && categories.length === 0) {
+    protectionStatus.textContent = 'Protection turned off because no categories are selected.'
+  }
+}
+
+for (const input of protectionInputs) input.addEventListener('change', applyProtectionCategories)
+
+selectAllProtection.addEventListener('change', () => {
+  for (const input of protectionInputs) input.checked = selectAllProtection.checked
+  applyProtectionCategories()
+})
+
+pauseCurrentSite.addEventListener('change', () => {
+  if (!currentProtectionDomain) return
+  allowlist = pauseCurrentSite.checked
+    ? [...new Set([...allowlist, currentProtectionDomain])]
+    : allowlist.filter((domain) => domain !== currentProtectionDomain)
+  saveProtectionPreferences(protectionToggle.checked)
+})
+
+protectionToggle.addEventListener('change', () => {
+  const enabled = protectionToggle.checked
+  const categories = selectedProtectionCategories()
+  if (!enabled) {
+    saveProtectionPreferences(false)
     return
   }
-  if (!allowlist.includes(domain)) allowlist = [...allowlist, domain]
-  input.value = ''
-  chrome.storage.local.set({ protectionAllowlist: allowlist }, () => {
-    renderAllowlist()
-    protectionStatus.textContent = `Exception saved for ${domain} and its subdomains.`
-    if (activeProtectionCategories.length) applyProtection(activeProtectionCategories, allowlist, true)
-  })
-})
-
-document.querySelector<HTMLButtonElement>('#enable-protection')!.addEventListener('click', () => {
-  const categories = selectedProtectionCategories()
   if (!categories.length) {
-    protectionStatus.textContent = 'Select at least one category. No blocking rules were enabled.'
+    protectionToggle.checked = false
+    protectionStatus.textContent = 'Select at least one category before enabling global protection.'
     return
   }
   const permissionDetails = permissionOptions(
-    'Allow optional tracker-blocking access?',
+    'Enable global tracker protection?',
     'declarativeNetRequest permission',
-    'This permission allows SuwenBox to install the local blocking rules for the categories you selected.',
-    'Network request destination domains needed to apply selected rules. It does not grant page-content, credential, or browsing-history access.',
-    `Prepare local blocking rules for: ${categories.join(', ')}.`,
-    'Selected tracker categories across websites; configured exceptions are excluded.',
-    'Blocking is optional, may affect site features, and can be disabled here. Browser request details are not collected by SuwenBox.',
+    'This permission lets the browser apply local tracker-blocking rules across supported websites, even after the popup closes.',
+    'Only network destination domains are evaluated by the browser declarative blocking engine. SuwenBox does not read requests or browsing history.',
+    `Enable browser-native blocking for: ${categories.join(', ')}.`,
+    'All supported websites, except domains you explicitly pause.',
+    'Rules remain on this device and are not transmitted. Blocking may affect website features and can be turned off here.',
     'blocking',
   )
   void requestOptionalAccess(['declarativeNetRequest'], [], permissionDetails).then(async (granted) => {
     if (!granted) {
+      protectionToggle.checked = false
       protectionStatus.textContent = permissionSnapshotReady
-        ? 'Blocking permission was denied or cancelled. Protection remains unchanged.'
+        ? 'Protection remains OFF because permission was denied or cancelled.'
         : 'Permission state is still loading. Try again shortly.'
       return
     }
     const confirmed = await showDialog({
       kind: 'warning',
-      title: 'Apply selected tracker protection?',
-      description: 'This changes local request-blocking rules. No rules have been changed yet.',
+      title: 'Turn on global tracker protection?',
+      description: 'The browser will apply your selected blocking rules on supported websites until you turn protection off.',
       facts: [
         { label: 'Categories', value: categories.join(', ') },
-        { label: 'Coverage', value: 'Locally bundled tracker domains only; it is not comprehensive.' },
+        { label: 'Coverage', value: 'Locally bundled tracker domains only; coverage is not comprehensive.' },
         { label: 'Possible effects', value: 'Sign-in, embeds, media, or other website features may break.' },
-        { label: 'Exceptions', value: allowlist.length ? allowlist.join(', ') : 'No website exceptions configured.' },
+        { label: 'Exceptions', value: allowlist.length ? allowlist.join(', ') : 'None configured.' },
       ],
-      privacy: 'This is not the browser’s native permission prompt. Denying cancels without changing rules; you can disable protection at any time.',
-      allowLabel: 'Apply protection',
+      privacy: 'This confirmation is separate from the browser permission request. No browsing information is collected. You can disable protection at any time.',
+      allowLabel: 'Turn protection on',
       denyLabel: 'Cancel',
     }, () => true)
     if (!confirmed) {
+      protectionToggle.checked = false
       protectionStatus.textContent = 'Protection setup cancelled. Blocking rules were not changed.'
       return
     }
-    applyProtection(categories, allowlist, true)
+    saveProtectionPreferences(true)
   })
-})
-
-document.querySelector<HTMLButtonElement>('#disable-protection')!.addEventListener('click', () => {
-  applyProtection(activeProtectionCategories, allowlist, false)
 })
 
 document.querySelector<HTMLButtonElement>('#reset-protection')!.addEventListener('click', () => {
@@ -675,11 +728,20 @@ document.querySelector<HTMLButtonElement>('#reset-protection')!.addEventListener
     denyLabel: 'Keep settings',
   }, () => true).then((confirmed) => {
     if (!confirmed) return
-    applyProtection([], [], false)
     allowlist = []
-    activeProtectionCategories = []
     for (const input of protectionInputs) input.checked = false
-    chrome.storage.local.remove(['protectionAllowlist'], renderAllowlist)
+    selectAllProtection.checked = false
+    protectionToggle.checked = false
+    updateCategoryControls()
+    chrome.storage.local.set({
+      protectionEnabled: false,
+      protectionPermissionRevoked: false,
+      protectionCategories: [],
+      protectionAllowlist: [],
+    }, () => {
+      renderAllowlist()
+      refreshProtectionStatus()
+    })
   })
 })
 

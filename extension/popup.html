@@ -83,26 +83,39 @@
           <button id="cleanup-button" class="secondary" type="button" disabled>Review and clean selected data</button>
           <p id="cleanup-status" role="status" aria-live="polite"></p>
         </details>
-        <details class="protection-panel">
-          <summary>Optional tracker protection</summary>
-          <p id="protection-status" role="status" aria-live="polite">Protection is off by default.</p>
+        <details class="protection-panel" open>
+          <summary>Global Tracker Protection</summary>
+          <div id="protection-card" class="protection-card" data-state="off">
+            <div class="protection-heading">
+              <span class="protection-shield" aria-hidden="true">
+                <svg viewBox="0 0 48 48"><path d="M24 5 39 11v11c0 10-6 17-15 21C15 39 9 32 9 22V11l15-6Z"/><path d="m17 23 5 5 10-11"/></svg>
+              </span>
+              <span class="protection-heading-copy"><strong id="protection-state-title">Protection OFF</strong><small id="protection-state-description">Tracker blocking is currently disabled</small></span>
+              <label class="protection-switch" for="global-protection-toggle">
+                <input id="global-protection-toggle" type="checkbox" role="switch" aria-label="Global tracker protection" />
+                <span aria-hidden="true"></span>
+              </label>
+            </div>
+            <p id="protection-status" role="status" aria-live="polite">Protection OFF · Tracker blocking is currently disabled</p>
+          </div>
+          <p class="protection-saved-note">Settings saved automatically on this device.</p>
           <fieldset id="protection-categories">
             <legend>Choose categories to block</legend>
+            <label class="select-all-option"><input id="select-all-protection" type="checkbox" /> Select all</label>
             <label><input type="checkbox" data-protection="advertising" /> Advertising services</label>
             <label><input type="checkbox" data-protection="analytics" /> Analytics services</label>
             <label><input type="checkbox" data-protection="social" /> Social tracking services</label>
-            <label><input type="checkbox" data-protection="pixels" /> Known tracking-pixel endpoints</label>
+            <label><input type="checkbox" data-protection="pixels" /> Known tracking pixels</label>
             <label><input type="checkbox" data-protection="tracking" /> Other EasyPrivacy tracking servers</label>
           </fieldset>
-          <div class="allowlist-row">
-            <label for="allowlist-domain">Website exception (registrable domain)</label>
-            <input id="allowlist-domain" type="text" inputmode="url" autocomplete="off" placeholder="example.com" />
-            <button id="add-allowlist" class="secondary" type="button">Add exception</button>
+          <div class="site-exception-card">
+            <label class="site-exception-toggle" for="pause-current-site">
+              <span><strong>Pause protection for this website</strong><small id="protection-site-domain">Open a website to manage its exception</small></span>
+              <input id="pause-current-site" type="checkbox" disabled />
+            </label>
           </div>
           <ul id="allowlist-items" class="allowlist-items"></ul>
-          <p class="caveat">Blocking may break website features, sign-in, analytics, or embeds. Rules are local and off until you enable them. This extension cannot reliably count blocked requests in its current permission configuration.</p>
-          <button id="enable-protection" class="secondary" type="button">Enable / apply selected protection</button>
-          <button id="disable-protection" class="secondary" type="button">Disable protection</button>
+          <p class="caveat">Rules use the browser’s local declarative request blocker across supported websites. Blocking may affect sign-in, embeds, or other site features. SuwenBox does not collect browsing history or blocked-request counts.</p>
           <button id="reset-protection" class="text-button" type="button">Restore default protection settings</button>
         </details>
       <button id="clear-data" class="text-button" type="button">Delete saved SuwenBox reports</button>

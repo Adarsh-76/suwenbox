@@ -43,6 +43,15 @@ export function validateAllowlistDomain(input: string): string | undefined {
   return domain === candidate ? domain : undefined
 }
 
+export function protectionDomainForSite(input: string): string | undefined {
+  try {
+    const hostname = new URL(input).hostname.toLowerCase().replace(/\.$/, '')
+    return getDomain(hostname, { allowPrivateDomains: true }) ?? undefined
+  } catch {
+    return
+  }
+}
+
 function categoryForDomain(domain: string): ResourceCategory {
   return ruleCategoryByDomain[domain] ?? 'tracking'
 }
@@ -91,6 +100,40 @@ export function buildBlockingRules(categories: ProtectionCategory[], allowlist: 
   return rules
 }
 
+export function protectionRulesForPreferences(
+  enabled: boolean,
+  categories: ProtectionCategory[],
+  allowlist: string[],
+): BlockingRule[] {
+  return enabled && categories.length > 0 ? buildBlockingRules(categories, allowlist) : []
+}
+
+export function shouldProtectionRun(
+  savedEnabled: boolean,
+  permissionGranted: boolean,
+  permissionRevoked = false,
+): boolean {
+  return savedEnabled && permissionGranted && !permissionRevoked
+}
+
 export function rulesForDisabledProtection(ruleIds: number[]): number[] {
   return ruleIds.filter((id) => id >= protectionRuleIdStart && id < protectionRuleIdEnd)
+}
+
+function canonicalRule(rule: BlockingRule): string {
+  const stable = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(stable).sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, entry]) => [key, stable(entry)]))
+    }
+    return value
+  }
+  return JSON.stringify(stable(rule))
+}
+
+export function protectionRulesMatch(actual: BlockingRule[], expected: BlockingRule[]): boolean {
+  if (actual.length !== expected.length) return false
+  const actualById = new Map(actual.map((rule) => [rule.id, canonicalRule(rule)]))
+  return expected.every((rule) => actualById.get(rule.id) === canonicalRule(rule))
 }

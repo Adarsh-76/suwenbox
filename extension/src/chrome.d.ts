@@ -21,10 +21,10 @@ interface ExtensionStorageChange {
 
 declare const chrome: {
   tabs: {
-    query(query: { active: boolean; currentWindow: boolean }, callback: (tabs: ExtensionTab[]) => void): void
+    query(query: { active?: boolean; currentWindow?: boolean }, callback: (tabs: ExtensionTab[]) => void): void
     get(tabId: number, callback: (tab: ExtensionTab) => void): void
     create(properties: { url: string }, callback?: (tab: ExtensionTab) => void): void
-    onUpdated: { addListener(callback: (tabId: number, changeInfo: { url?: string }, tab: ExtensionTab) => void): void }
+    onUpdated: { addListener(callback: (tabId: number, changeInfo: { url?: string; status?: string }, tab: ExtensionTab) => void): void }
     onRemoved: { addListener(callback: (tabId: number) => void): void }
   }
   scripting: {
@@ -39,7 +39,17 @@ declare const chrome: {
     remove(options: { origins: string[] }, dataToRemove: Record<string, boolean>, callback: () => void): void
   }
   declarativeNetRequest: {
-    getDynamicRules(callback: (rules: Array<{ id: number }>) => void): void
+    getDynamicRules(callback: (rules: Array<{
+      id: number
+      priority: number
+      action: { type: 'block' }
+      condition: {
+        requestDomains: string[]
+        excludedInitiatorDomains?: string[]
+        resourceTypes?: string[]
+        urlFilter?: string
+      }
+    }>) => void): void
     updateDynamicRules(update: {
       removeRuleIds: number[]
       addRules: Array<{
@@ -63,6 +73,11 @@ declare const chrome: {
     onAdded: { addListener(callback: (permissions: { permissions?: string[]; origins?: string[] }) => void): void }
     onRemoved: { addListener(callback: (permissions: { permissions?: string[]; origins?: string[] }) => void): void }
   }
+  action: {
+    setBadgeText(details: { text: string; tabId?: number }): void
+    setBadgeBackgroundColor(details: { color: string; tabId?: number }): void
+    setTitle(details: { title: string; tabId?: number }): void
+  }
   storage: {
     local: ExtensionStorageArea
     session: ExtensionStorageArea
@@ -83,7 +98,7 @@ declare const chrome: {
     getURL(path: string): string
     getManifest(): { version: string }
     sendMessage(message: unknown, callback?: (response: unknown) => void): void
-    onInstalled: { addListener(callback: () => void): void }
+    onInstalled: { addListener(callback: (details: { reason?: string }) => void): void }
     onStartup: { addListener(callback: () => void): void }
     onMessage: {
       addListener(callback: (message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => boolean | void): void

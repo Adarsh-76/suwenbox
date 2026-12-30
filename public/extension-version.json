@@ -1,17 +1,25 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "releaseDate": "2026-12-30",
   "changelog": [
-    "Replaced native confirmation prompts with accessible branded dialogs for permission requests, cleanup, tracker blocking, and report deletion.",
-    "Added separate permission and cleanup confirmations, explicit scope/consequence details, and selected-tab Live Scan authorization.",
-    "Added focus management, keyboard dismissal, success feedback, reduced-motion support, and a matching website metadata privacy notice.",
-    "Added opt-in extension update checks with 24-hour scheduling, explicit server-contact disclosure, version validation, release notifications, and manual update workflow.",
-    "Added build-generated extension version metadata containing the release notes, version, release date, ZIP URL, SHA-256 checksum, and release history.",
-    "Added the website update center and non-cacheable version metadata response."
+    "Added persistent global tracker protection with an explicit master toggle, automatic category updates, startup/update reconciliation, and actual installed-rule status.",
+    "Added a per-website pause switch with remembered registrable-domain exceptions and resume controls.",
+    "Added global ON/OFF and active-tab paused badges without collecting URLs or browsing history.",
+    "Protection remains off on first install; disabling it or revoking its optional permission cannot silently re-enable it."
   ],
   "downloadUrl": "https://suwenbox.netlify.app/downloads/suwenbox-privacy-shield.zip",
-  "sha256": "302a6e03d31316e94609b783839edaa14555e1222e6ee2f7ef113b139b87e6b0",
+  "sha256": "73b1e45d785f7c27a3b0dcfd1f427687e9bb132a736be2e08aec20a48ba30606",
   "releases": [
+    {
+      "version": "1.2.2",
+      "releaseDate": "2026-12-30",
+      "changelog": [
+        "Added persistent global tracker protection with an explicit master toggle, automatic category updates, startup/update reconciliation, and actual installed-rule status.",
+        "Added a per-website pause switch with remembered registrable-domain exceptions and resume controls.",
+        "Added global ON/OFF and active-tab paused badges without collecting URLs or browsing history.",
+        "Protection remains off on first install; disabling it or revoking its optional permission cannot silently re-enable it."
+      ]
+    },
     {
       "version": "1.2.1",
       "releaseDate": "2026-12-30",
@@ -51,5 +59,5 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T05:10:04.774Z"
+  "generatedAt": "2026-12-30T05:59:44.147Z"
 }

@@ -11,6 +11,7 @@ The current implementation includes:
 - A responsive React, TypeScript, and Vite website with the requested informational routes, a local browser-signal scanner, and a searchable 20-tool catalog.
 - A user-triggered Manifest V3 extension scan that reduces resource references to hostnames, uses a pinned EasyPrivacy-derived local list and `tldts` Public Suffix List processing, and offers an SVG network map, accessible table, JSON/CSV export, print, comparison, and optional local history.
 - Opt-in, origin-scoped site cleanup and opt-in local dynamic blocking rules, with explicit permissions, confirmations, and domain exceptions.
+- Global tracker protection remains explicitly opt-in, stores selected categories and website exceptions locally, and restores missing dynamic rules on startup or extension update when permission is still granted. Permission revocation and user disable remain fail-closed.
 - A bundled extension ZIP produced by the website production build.
 - A feature-by-feature status, source, test, and limitation matrix in [PHASE2_COMPLETION.md](PHASE2_COMPLETION.md).
 
@@ -37,7 +38,7 @@ The current implementation includes:
 
 - The 20-service digital-footprint cleanup directory with verified official action links and optional per-service progress tracking is not implemented. No unverified account or deletion links should be added.
 - Website-level dedicated pages for each tool and automated route/link tests are outstanding.
-- Automated tests cover scanner classification, cleanup and blocker rule helpers, core tool functions, history retention, live session state and observer sanitization, and ZIP structure. Real Chrome, Edge, and Brave permission, restricted-page, navigation-stop, DNR, cleanup, accessibility, and mobile-device integration checks remain outstanding.
+- Automated tests cover scanner classification, cleanup and blocker rule helpers, core tool functions, history retention, live session state and observer sanitization, and ZIP structure. Real Chrome, Edge, and Brave permission, restricted-page, navigation-stop, DNR network blocking, cleanup, accessibility, and mobile-device integration checks remain outstanding.
 - Tracker coverage is incomplete; list matches and categories can be false positives. The pinned upstream license page could not be fetched during the latest review, so verify the upstream terms before redistributing the extracted data.
 - Browser APIs vary. Local cleanup cannot remove data already retained by websites or other companies; blocking can break site features; blocked-request counts are not available under the current permission set.
 - Store publication, deployment, and device-level accessibility testing are not performed by this repository build.

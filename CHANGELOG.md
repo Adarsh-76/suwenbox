@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- Added accessible animated permission, privacy, and destructive-action dialogs across extension workflows with separated approval and deletion confirmation.
-- Added permission-specific disclosures for update checks, selected-site cleanup, tracker blocking, and Live Scan, with focus trapping, Escape dismissal, and reduced-motion support.
-- Added a matching website privacy disclosure dialog and bumped the extension to 1.2.1.
+- No unreleased changes.
+
+## 1.2.2 - 2026-12-30
+
+- Added persistent global tracker protection with an explicit master toggle, automatic category updates, startup/update reconciliation, and actual installed-rule status.
+- Added a per-website pause switch with remembered registrable-domain exceptions and resume controls.
+- Added global ON/OFF and active-tab paused badges without collecting URLs or browsing history.
+- Protection remains off on first install; disabling it or revoking its optional permission cannot silently re-enable it.
 
 ## 1.2.1 - 2026-12-30
 
