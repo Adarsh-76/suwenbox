@@ -1,107 +1,201 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
+import Logo from '../components/Logo'
+import SignalArt from './SignalArt'
+import './cinema.css'
 
-const signals = ['Browser & version', 'Device capabilities', 'Privacy preferences']
+const menuLinks = [
+  ['/dashboard', 'Privacy scan'],
+  ['/tools', 'Privacy tools'],
+  ['/guide', 'Privacy guide'],
+  ['/extension', 'Browser extension'],
+  ['/updates', 'Extension updates'],
+  ['/about', 'About SuwenBox'],
+]
+const footerLinks = [
+  ['/faq', 'FAQ'],
+  ['/contact', 'Contact'],
+  ['/terms', 'Terms'],
+  ['/privacy', 'Privacy policy'],
+]
 
-export default function LandingPage() {
+export default function LandingPage({
+  light,
+  toggleTheme,
+}: {
+  light: boolean
+  toggleTheme: () => void
+}) {
+  const menu = useRef<HTMLDialogElement>(null)
+  const root = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting) {
+          entry.target.classList.add('arrived')
+          observer.unobserve(entry.target)
+        }
+    })
+    root.current?.querySelectorAll('.sb-reveal').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
   return (
-    <main id="main">
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="status-dot" /> PRIVATE BY DESIGN. OPEN BY CHOICE.</div>
-          <h1>Discover what your browser <span>reveals about you.</span></h1>
-          <p className="hero-lede">
-            Your browser shares small clues with every site you visit. Understand what’s visible,
-            what isn’t, and how to take back control — without sending your data anywhere.
-          </p>
-          <div className="hero-actions">
-            <Link to="/dashboard" className="button button--primary">
-              Start privacy scan <Icon name="arrow" size={18} />
+    <main id="main" className="cinema" ref={root}>
+      <header className="sb-bar">
+        <a className="brand" href="#main">
+          <Logo size={34} /> SuwenBox
+        </a>
+        <nav>
+          <a href="#how-it-works">How it works</a>
+          <Link to="/tools">Privacy tools</Link>
+          <Link to="/extension">Extension</Link>
+        </nav>
+        <button onClick={toggleTheme} aria-label={light ? 'Use dark theme' : 'Use light theme'}>
+          <Icon name={light ? 'moon' : 'sun'} size={20} />
+        </button>
+        <button
+          className="sb-menu"
+          aria-haspopup="dialog"
+          onClick={() => menu.current?.showModal()}
+        >
+          Menu <Icon name="menu" size={19} />
+        </button>
+      </header>
+      <dialog ref={menu} aria-label="Explore SuwenBox">
+        <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+          <Icon name="x" />
+        </button>
+        <nav>
+          {menuLinks.map(([url, label]) => (
+            <Link key={url} to={url}>
+              {label}
+              <Icon name="arrow" />
             </Link>
-            <a href="#how-it-works" className="button button--quiet">See how it works</a>
-          </div>
-          <div className="hero-promise"><Icon name="lock" size={16} /> No accounts · No uploads · No tracking</div>
-        </div>
-        <div className="fingerprint-panel" aria-label="Decorative fingerprint illustration">
-          <div className="fingerprint-glow" />
-          <svg className="fingerprint-art" viewBox="0 0 360 360" role="img" aria-label="Abstract emerald fingerprint">
-            <defs>
-              <linearGradient id="fingerprint-stroke" x1="30" y1="30" x2="330" y2="330" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#9AF3C8" /><stop offset="1" stopColor="#1B9B68" />
-              </linearGradient>
-              <radialGradient id="fingerprint-shade"><stop stopColor="#174B37" stopOpacity=".4" /><stop offset="1" stopColor="#07110D" stopOpacity="0" /></radialGradient>
-            </defs>
-            <circle cx="180" cy="180" r="152" fill="url(#fingerprint-shade)" />
-            <g fill="none" stroke="url(#fingerprint-stroke)" strokeWidth="2.2" strokeLinecap="round" opacity=".88">
-              <path d="M180 45c-75 0-136 61-136 136 0 29 9 56 24 78" />
-              <path d="M180 63c-65 0-118 53-118 118 0 39 13 71 33 97" />
-              <path d="M180 81c-55 0-100 45-100 100 0 51 18 84 45 114" />
-              <path d="M180 99c-45 0-82 37-82 82 0 63 26 96 53 124" />
-              <path d="M180 117c-35 0-64 29-64 64 0 72 35 103 64 129" />
-              <path d="M180 135c-25 0-46 21-46 46 0 78 39 111 70 132" />
-              <path d="M180 153c-15 0-28 13-28 28 0 80 38 116 73 135" />
-              <path d="M180 171c-5 0-10 5-10 10 0 82 37 120 78 138" />
-              <path d="M180 45c75 0 136 61 136 136 0 29-9 56-24 78" />
-              <path d="M180 63c65 0 118 53 118 118 0 39-13 71-33 97" />
-              <path d="M180 81c55 0 100 45 100 100 0 51-18 84-45 114" />
-              <path d="M180 99c45 0 82 37 82 82 0 63-26 96-53 124" />
-              <path d="M180 117c35 0 64 29 64 64 0 72-35 103-64 129" />
-              <path d="M180 135c25 0 46 21 46 46 0 78-39 111-70 132" />
-              <path d="M180 153c15 0 28 13 28 28 0 80-38 116-73 135" />
-              <path d="M180 171c5 0 10 5 10 10 0 82-37 120-78 138" />
-              <path d="M45 181h26m218 0h26" opacity=".45" />
-            </g>
-            <circle cx="180" cy="181" r="4" fill="#A2F0C6" />
-          </svg>
-          <div className="fingerprint-caption"><span className="status-dot" /> Your signals, on your device</div>
-          <span className="scan-corner scan-corner--tl" /><span className="scan-corner scan-corner--br" />
-        </div>
-      </section>
-
-      <section className="trust-strip" aria-label="Privacy commitments">
-        <span><Icon name="shield" size={17} /> Local analysis only</span>
-        <span><Icon name="lock" size={17} /> Nothing is uploaded</span>
-        <span><Icon name="globe" size={17} /> Free, open access</span>
-      </section>
-
-      <section className="intro-section" id="how-it-works">
-        <div className="section-heading">
-          <p className="eyebrow">THE INVISIBLE TRAIL</p>
-          <h2>Small signals. A clearer picture.</h2>
-          <p>A passive digital footprint is the information your browser shares automatically — often without a form, account, or click.</p>
-        </div>
-        <div className="signal-grid">
-          {signals.map((signal, index) => (
-            <article className="signal-card" key={signal}>
-              <span className="signal-index">0{index + 1}</span>
-              <h3>{signal}</h3>
-              <p>{[
-                'Browser family, screen size, preferred language and other everyday details.',
-                'Device hints like touch input and CPU concurrency, when your browser exposes them.',
-                'Signals such as Do Not Track, Global Privacy Control and cookie preferences.',
-              ][index]}</p>
-            </article>
           ))}
+        </nav>
+      </dialog>
+      <div className="sb-story">
+        <div className="sb-visual">
+          <SignalArt light={light} />
+        </div>
+        <section className="sb-first">
+          <div className="sb-copy">
+            <div className="sb-tag">
+              <span className="status-dot" /> Browser privacy check
+            </div>
+            <h1>
+              Your digital life.
+              <br />
+              <em>Your control.</em>
+            </h1>
+            <p>
+              See what your browser reveals about you and learn how to leave a smaller digital
+              footprint.
+            </p>
+            <div className="sb-actions">
+              <Link className="sb-cta" to="/dashboard">
+                Start privacy scan <Icon name="arrow" size={20} />
+              </Link>
+              <a href="#how-it-works">
+                How it works <Icon name="arrow" size={17} />
+              </a>
+            </div>
+          </div>
+          <div className="sb-bottom">
+            <a href="#how-it-works">
+              <Icon name="arrow" size={18} /> Scroll to explore
+            </a>
+            <span>
+              <Icon name="lock" size={16} /> Scan runs on this device
+            </span>
+          </div>
+        </section>
+        <section id="how-it-works">
+          <div className="sb-reveal">
+            <div className="sb-tag">01 / How it works</div>
+            <h2>
+              Small details.
+              <br />
+              <em>A distinct pattern.</em>
+            </h2>
+            <p>
+              Your screen size, language and time zone are ordinary details. Together, they can make
+              your browser easier to recognize.
+            </p>
+            <p>
+              Start a scan to see which signals this page can read. Then use the privacy guide to
+              decide what to change.
+            </p>
+            <Link className="sb-link" to="/guide">
+              Read the privacy guide <Icon name="arrow" size={18} />
+            </Link>
+          </div>
+        </section>
+      </div>
+      <section className="sb-panel sb-reveal">
+        <div>
+          <div className="sb-tag">02 / Privacy tools</div>
+          <h2>
+            Choose your
+            <br />
+            <em>next step.</em>
+          </h2>
+        </div>
+        <nav>
+          {[
+            ['/tools', 'Explore privacy tools'],
+            ['/tracker-inspector', 'Inspect trackers'],
+            ['/cleanup', 'Review cleanup options'],
+          ].map(([url, label]) => (
+            <Link key={url} to={url}>
+              {label}
+              <Icon name="arrow" />
+            </Link>
+          ))}
+        </nav>
+      </section>
+      <section className="sb-panel sb-shield sb-reveal">
+        <div className="sb-orbit" aria-hidden="true">
+          <Icon name="shield" size={142} />
+        </div>
+        <div>
+          <div className="sb-tag">03 / Browser extension</div>
+          <h2>
+            SuwenBox
+            <br />
+            <em>Privacy Shield.</em>
+          </h2>
+          <p>
+            Turn on tracker blocking across supported websites. Choose which categories to block and
+            pause protection for individual sites.
+          </p>
+          <Link className="sb-cta" to="/extension">
+            Explore the extension <Icon name="arrow" size={19} />
+          </Link>
         </div>
       </section>
-
-      <section className="honesty-band">
-        <div><p className="eyebrow">WHAT THIS ISN’T</p><h2>Useful insight, honest limits.</h2></div>
-        <p>SuwenBox can only inspect what this browser makes available to this page. It cannot see your ISP records, private browsing history, third-party cookies, or activity on other sites.</p>
-        <Link to="/guide" className="text-link">Understand the limits <Icon name="arrow" size={16} /></Link>
+      <section className="sb-panel sb-limit sb-reveal">
+        <h2>
+          What stays
+          <br />
+          <em>out of view?</em>
+        </h2>
+        <p>
+          The website scan only checks what your browser shares with this page. It can’t see your
+          ISP records, private browsing history, third-party cookies or activity on other websites.
+        </p>
       </section>
-
-      <section className="landing-cta">
-        <div className="cta-mark"><Icon name="fingerprint" size={28} /></div>
-        <p className="eyebrow">TAKE A CLOSER LOOK</p>
-        <h2>Knowledge, not another tracker.</h2>
-        <p>Your scan runs in this tab, on this device. Nothing is saved or sent.</p>
-        <Link to="/dashboard" className="button button--primary">Start privacy scan <Icon name="arrow" size={18} /></Link>
-      </section>
-      <footer className="site-footer">
-        <Link to="/" className="brand"><span className="brand-symbol"><Icon name="shield" size={19} /></span> SuwenBox</Link>
-        <span>Discover what your browser reveals about you.</span>
-        <Link to="/tools">Explore privacy tools <Icon name="chevron" size={14} /></Link>
+      <footer>
+        <a href="#main" className="brand">
+          <Logo /> SuwenBox
+        </a>
+        {footerLinks.map(([url, label]) => (
+          <Link key={url} to={url}>
+            {label}
+          </Link>
+        ))}
       </footer>
     </main>
   )
