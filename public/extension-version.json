@@ -1,14 +1,29 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "releaseDate": "2026-12-30",
   "changelog": [
-    "Added opt-in extension update checks with a privacy disclosure, a manual check, update-available details, and explicit download/install steps.",
-    "Added generated extension release metadata and an update center with release history, checksum, browser compatibility, and installation guidance.",
-    "Added alarms and optional SuwenBox-site access for daily metadata-only checks. No scan or browsing information is sent."
+    "Replaced native confirmation prompts with accessible branded dialogs for permission requests, cleanup, tracker blocking, and report deletion.",
+    "Added separate permission and cleanup confirmations, explicit scope/consequence details, and selected-tab Live Scan authorization.",
+    "Added focus management, keyboard dismissal, success feedback, reduced-motion support, and a matching website metadata privacy notice.",
+    "Added opt-in extension update checks with 24-hour scheduling, explicit server-contact disclosure, version validation, release notifications, and manual update workflow.",
+    "Added build-generated extension version metadata containing the release notes, version, release date, ZIP URL, SHA-256 checksum, and release history.",
+    "Added the website update center and non-cacheable version metadata response."
   ],
   "downloadUrl": "https://suwenbox.netlify.app/downloads/suwenbox-privacy-shield.zip",
-  "sha256": "fdba482d4fb7ec960fc95f583f24ce613b90c5f8a6bbfaffce7b24b766b2b67c",
+  "sha256": "302a6e03d31316e94609b783839edaa14555e1222e6ee2f7ef113b139b87e6b0",
   "releases": [
+    {
+      "version": "1.2.1",
+      "releaseDate": "2026-12-30",
+      "changelog": [
+        "Replaced native confirmation prompts with accessible branded dialogs for permission requests, cleanup, tracker blocking, and report deletion.",
+        "Added separate permission and cleanup confirmations, explicit scope/consequence details, and selected-tab Live Scan authorization.",
+        "Added focus management, keyboard dismissal, success feedback, reduced-motion support, and a matching website metadata privacy notice.",
+        "Added opt-in extension update checks with 24-hour scheduling, explicit server-contact disclosure, version validation, release notifications, and manual update workflow.",
+        "Added build-generated extension version metadata containing the release notes, version, release date, ZIP URL, SHA-256 checksum, and release history.",
+        "Added the website update center and non-cacheable version metadata response."
+      ]
+    },
     {
       "version": "1.2.0",
       "releaseDate": "2026-12-30",
@@ -36,5 +51,5 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T03:58:03.381Z"
+  "generatedAt": "2026-12-30T05:10:04.774Z"
 }

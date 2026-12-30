@@ -6,6 +6,7 @@ import {
   type ResourceCategory,
 } from './scanner.js'
 import { isPageReport, pruneReports } from './history.js'
+import { showDialog } from './dialog.js'
 
 const statusElement = document.querySelector<HTMLElement>('#status')!
 const reportElement = document.querySelector<HTMLElement>('#report')!
@@ -371,14 +372,29 @@ document.querySelector<HTMLButtonElement>('#print-report')!.addEventListener('cl
 document.querySelector<HTMLButtonElement>('#compare-report')!.addEventListener('click', compareToPrevious)
 
 document.querySelector<HTMLButtonElement>('#clear-report')!.addEventListener('click', () => {
-  if (!window.confirm('Delete all locally stored SuwenBox scan reports? This does not remove browser website data.')) return
-  chrome.storage.local.remove(['scanHistory'], () => {
-    chrome.storage.session.remove(['currentScan'], () => {
-      history = []
-      latestReport = undefined
-      reportElement.hidden = true
-      statusElement.textContent = 'Saved SuwenBox reports were deleted.'
-      renderHistory()
+  void showDialog({
+    kind: 'warning',
+    title: 'Delete saved scan reports?',
+    description: 'This removes locally stored SuwenBox scan history and the current report.',
+    facts: [
+      { label: 'Affected data', value: 'SuwenBox scan history and this extension report.' },
+      { label: 'Not affected', value: 'Browser website data, tracker-protection settings, passwords, bookmarks, or browsing history.' },
+    ],
+    privacy: 'This action cannot be undone. No browser website data will be cleared.',
+    allowLabel: 'Delete reports',
+    denyLabel: 'Cancel',
+    destructive: true,
+    icon: 'reports',
+  }, () => true).then((confirmed) => {
+    if (!confirmed) return
+    chrome.storage.local.remove(['scanHistory'], () => {
+      chrome.storage.session.remove(['currentScan'], () => {
+        history = []
+        latestReport = undefined
+        reportElement.hidden = true
+        statusElement.textContent = 'Saved SuwenBox reports were deleted.'
+        renderHistory()
+      })
     })
   })
 })

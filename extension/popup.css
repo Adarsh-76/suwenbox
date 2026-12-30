@@ -80,6 +80,59 @@ footer { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line);
 .allowlist-items { display: grid; gap: 5px; padding: 0; list-style: none; }
 .allowlist-items li { display: flex; justify-content: space-between; gap: 6px; align-items: center; color: var(--muted); font-size: 11px; }
 .allowlist-items button { width: auto; min-height: 28px; padding: 3px 8px; }
+.permission-dialog-backdrop[hidden] { display: none; }
+.permission-dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 10px; background: rgb(3 8 5 / 78%); backdrop-filter: blur(8px); animation: permission-backdrop-in 180ms ease both; }
+.permission-dialog { position: relative; isolation: isolate; width: min(100%, 350px); max-height: calc(100vh - 20px); padding: 18px 16px 15px; overflow-y: auto; border: 1px solid rgb(112 209 157 / 30%); border-radius: 20px; color: #edf5ef; background: linear-gradient(150deg, rgb(22 39 29 / 97%), rgb(9 15 11 / 98%) 68%); box-shadow: 0 22px 75px rgb(0 0 0 / 54%), inset 0 1px rgb(255 255 255 / 6%); animation: permission-dialog-in 230ms cubic-bezier(.2,.8,.2,1) both; }
+.permission-orbit { position: absolute; z-index: -1; top: 9px; left: calc(50% - 30px); width: 60px; height: 60px; border: 1px solid rgb(92 224 151 / 28%); border-right-color: transparent; border-bottom-color: rgb(92 224 151 / 10%); border-radius: 50%; box-shadow: 0 0 16px rgb(76 215 142 / 11%); animation: permission-orbit 8s linear infinite; }
+.permission-emblem { position: relative; display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 9px; border: 1px solid rgb(96 227 154 / 30%); border-radius: 16px; color: #80edb4; background: linear-gradient(145deg, rgb(44 130 81 / 28%), rgb(13 38 23 / 60%)); box-shadow: 0 0 25px rgb(57 211 128 / 19%), inset 0 0 16px rgb(67 201 125 / 12%); }
+.permission-emblem svg { width: 31px; height: 31px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgb(77 240 157 / 30%)); }
+.permission-brand { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; color: #aab9ae; font-size: 8px; font-weight: 750; letter-spacing: .13em; }
+.permission-brand .brand-mark { width: 18px; height: 18px; border-radius: 6px; font-size: 9px; }
+.permission-kind { display: block; margin: 0 auto 4px; color: #81e7ae; font-size: 8px; font-weight: 750; letter-spacing: .14em; text-align: center; }
+.permission-dialog h2 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -.025em; line-height: 1.25; text-align: center; }
+.permission-description { margin: 7px 0 10px; color: #c0ccc4; font-size: 10px; line-height: 1.5; text-align: center; }
+.permission-facts { display: grid; gap: 6px; margin: 0; padding: 10px; border: 1px solid rgb(150 187 161 / 14%); border-radius: 12px; background: rgb(3 11 6 / 43%); }
+.permission-facts dt { color: #81dba8; font-size: 9px; font-weight: 700; }
+.permission-facts dd { margin: -5px 0 1px; color: #c3cec6; font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+.permission-privacy { margin: 8px 1px 10px; padding: 7px 8px; border-left: 2px solid #4eb77a; color: #9eafa4; background: rgb(71 160 101 / 7%); font-size: 9px; line-height: 1.45; }
+.permission-dialog-status { margin: 6px 0; color: #e5bd72; font-size: 10px; text-align: center; }
+.permission-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.permission-actions button { display: flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; font-size: 11px; font-weight: 700; transition: transform 120ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease; }
+.permission-actions button:active { transform: scale(.97); }
+.permission-actions button:focus-visible { outline: 2px solid #9af0be; outline-offset: 3px; }
+.permission-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.permission-allow { border: 1px solid #57d893; color: #06140c; background: linear-gradient(135deg, #81e9ad, #43c77a); box-shadow: 0 3px 13px rgb(60 216 127 / 17%); }
+.permission-allow:hover:not(:disabled) { box-shadow: 0 0 19px rgb(66 225 137 / 38%); }
+.permission-allow.is-destructive { border-color: #dda85a; color: #211605; background: linear-gradient(135deg, #f1cd7b, #dda54f); box-shadow: 0 3px 13px rgb(224 164 70 / 15%); }
+.permission-deny { border: 1px solid #8e5153 !important; color: #e6b8b8 !important; background: #201315 !important; }
+.permission-deny:hover:not(:disabled) { border-color: #c97679 !important; background: #2c191b !important; }
+.permission-actions button:disabled { cursor: wait; opacity: .65; }
+.permission-dialog.is-closing { animation: permission-dialog-out 160ms ease both; }
+.permission-dialog.is-denied { animation: permission-deny-shake 220ms ease both; }
+.permission-dialog-backdrop.is-closing { animation: permission-backdrop-out 160ms ease both; }
+.permission-dialog-backdrop.is-denied { background: rgb(26 8 10 / 72%); }
+.permission-dialog[data-kind="warning"] .permission-kind { color: #e6bb70; }
+.permission-dialog[data-kind="warning"] .permission-emblem { color: #f0c36e; border-color: rgb(220 174 85 / 43%); background: rgb(92 62 17 / 28%); box-shadow: 0 0 23px rgb(212 160 59 / 17%); }
+.permission-dialog[data-kind="warning"] .permission-orbit { border-color: rgb(226 175 74 / 31%); border-right-color: transparent; }
+.permission-dialog[data-icon="update"] .permission-emblem { color: #9addf2; border-color: rgb(99 183 207 / 35%); }
+.permission-dialog[data-icon="live"] .permission-emblem { color: #a9c2ff; border-color: rgb(118 150 227 / 37%); }
+.permission-feedback[hidden] { display: none; }
+.permission-feedback { position: fixed; z-index: 990; right: 10px; bottom: 10px; left: 10px; margin: 0; padding: 9px 12px 9px 34px; transform: translateY(7px); border: 1px solid rgb(106 216 151 / 35%); border-radius: 11px; color: #d4f3df; background: rgb(12 34 21 / 96%); box-shadow: 0 8px 25px rgb(0 0 0 / 35%); opacity: 0; font-size: 10px; transition: transform 180ms ease, opacity 180ms ease; }
+.permission-feedback::before { position: absolute; top: 50%; left: 13px; display: grid; width: 14px; height: 14px; transform: translateY(-50%) scale(.4); border: 1px solid #61d995; border-radius: 50%; color: #75e3a4; content: "✓"; font-size: 9px; font-weight: 800; line-height: 12px; text-align: center; opacity: 0; }
+.permission-feedback--visible { transform: translateY(0); opacity: 1; }
+.permission-feedback--visible::before { animation: permission-check-pop 320ms cubic-bezier(.2,.8,.3,1.3) both; }
+@keyframes permission-check-pop { 70% { transform: translateY(-50%) scale(1.18); opacity: 1; } to { transform: translateY(-50%) scale(1); opacity: 1; } }
+@keyframes permission-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes permission-backdrop-out { to { opacity: 0; } }
+@keyframes permission-dialog-in { from { opacity: 0; transform: scale(.94) translateY(9px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes permission-dialog-out { to { opacity: 0; transform: scale(.97) translateY(5px); } }
+@keyframes permission-orbit { to { transform: rotate(360deg); } }
+@keyframes permission-deny-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .permission-dialog-backdrop, .permission-dialog, .permission-orbit, .permission-feedback--visible::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .permission-dialog.is-closing, .permission-dialog.is-denied, .permission-dialog-backdrop.is-closing { animation-duration: .01ms !important; }
+  .permission-actions button, .permission-feedback { transition: none; }
+}
 
 @media (prefers-color-scheme: light) {
   :root { color-scheme: light; color: #18251d; background: #f6f9f7; --muted: #52665a; --line: #d8e4dc; }

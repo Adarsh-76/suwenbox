@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
+import PrivacyDisclosureDialog from '../components/PrivacyDisclosureDialog'
 import { parseVersionMetadata, type ExtensionVersionMetadata } from '../../extension/src/update'
 
 type LoadState = 'loading' | 'ready' | 'offline' | 'invalid'
@@ -63,6 +64,7 @@ export default function UpdatesPage() {
           <h1>Extension update center</h1>
           <p>Current version, published archive checksum, release notes, and installation guidance for the locally distributed extension.</p>
         </div>
+        <PrivacyDisclosureDialog />
         {metadata && <a className="button button--primary" href={metadata.downloadUrl} download><Icon name="download" size={17} /> Download v{metadata.version}</a>}
       </div>
 

@@ -34,6 +34,8 @@ The package is generated at `public/downloads/suwenbox-privacy-shield.zip`. The 
 
 No browsing-history permission or broad persistent host grant is requested by default. Browser/extension pages and restricted tabs cannot be scanned. Page resource URLs are reduced to hostnames before the scan is returned to the extension; reports contain hostnames and counts, not credentials, cookie values, request bodies, headers, or page text. The bundled tracker rules are incomplete and can produce false positives. Cookie cleanup can affect related subdomains and log you out. Local cleanup cannot remove data already retained by external companies.
 
+Permission explanations use an in-extension custom dialog, but Chrome/Edge/Brave still show their own native browser permission prompt after you choose Allow. Cleanup requires a separate explicit deletion confirmation after permission is granted; denying either step performs no deletion.
+
 Live mode labels pre-existing Resource Timing entries as baseline and entries collected by PerformanceObserver after authorization as live. Timing visibility is incomplete and can be restricted by the page or browser. Live activity is held in the report page's memory only; export creates a local download. The extension does not request `webRequest`, `webRequestBlocking`, broad host permissions for monitoring, or browsing history.
 
 ## Extension updates

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Added accessible animated permission, privacy, and destructive-action dialogs across extension workflows with separated approval and deletion confirmation.
+- Added permission-specific disclosures for update checks, selected-site cleanup, tracker blocking, and Live Scan, with focus trapping, Escape dismissal, and reduced-motion support.
+- Added a matching website privacy disclosure dialog and bumped the extension to 1.2.1.
+
+## 1.2.1 - 2026-12-30
+
+- Replaced native confirmation prompts with accessible branded dialogs for permission requests, cleanup, tracker blocking, and report deletion.
+- Added separate permission and cleanup confirmations, explicit scope/consequence details, and selected-tab Live Scan authorization.
+- Added focus management, keyboard dismissal, success feedback, reduced-motion support, and a matching website metadata privacy notice.
+
 - Added opt-in extension update checks with 24-hour scheduling, explicit server-contact disclosure, version validation, release notifications, and manual update workflow.
 - Added build-generated extension version metadata containing the release notes, version, release date, ZIP URL, SHA-256 checksum, and release history.
 - Added the website update center and non-cacheable version metadata response.

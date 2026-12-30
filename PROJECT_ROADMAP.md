@@ -27,6 +27,12 @@ The current implementation includes:
 - The extension update checker is off by default, uses explicit optional permission to request public metadata, and schedules checks at 24-hour intervals when enabled. Manual checks remain available. Unpacked installations require a user-driven download and reload.
 - The `/updates` center displays version history, checksum, compatibility, and manual update instructions. Chrome Web Store / Edge Add-ons distribution is not yet published; when it is, browser-managed store updates should replace the manual ZIP update path.
 
+## Accessible permission dialogs
+
+- Extension optional permission requests and destructive confirmations use the branded glass-style dialog with keyboard focus trapping/restoration, Escape dismissal, reduced-motion support, permission-specific details, and native browser permission prompts after explicit Allow.
+- Cleanup permission approval and site-data deletion confirmation are separate steps. Dashboard and popup report deletion use the same component.
+- `/updates` provides a matching website privacy disclosure modal for public metadata access.
+
 ## Remaining work and limits
 
 - The 20-service digital-footprint cleanup directory with verified official action links and optional per-service progress tracking is not implemented. No unverified account or deletion links should be added.

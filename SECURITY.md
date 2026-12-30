@@ -14,6 +14,7 @@ Please report suspected vulnerabilities privately to the repository owner throug
 - Cleanup validates and revalidates an exact active HTTP(S) origin, passes only that origin and checked data types to `browsingData.remove`, and excludes history, passwords, and bookmarks.
 - Blocking is off by default, uses locally bundled dynamic rules in a reserved extension rule-ID range, and has an immediate disable control and per-site initiator exceptions.
 - Extension UI renders observed values with text nodes, not HTML injection.
+- Optional permissions are explained in a branded accessible dialog; the native browser permission prompt is still invoked directly from the explicit Allow click. Destructive cleanup has a second confirmation after permission approval. Dialogs support Escape, focus trapping/restoration, and reduced motion.
 - Image tools validate MIME type, enforce file-size and pixel limits, and process content locally.
 
 ## Limitations

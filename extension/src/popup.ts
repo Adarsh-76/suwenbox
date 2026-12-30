@@ -12,6 +12,7 @@ import {
 import { pruneReports, retainReports } from './history.js'
 import { createLiveSession } from './liveScan.js'
 import { compareVersions, parseVersionMetadata } from './update.js'
+import { requestBrowserPermission, showDialog, type DialogOptions } from './dialog.js'
 
 const domainElement = document.querySelector<HTMLElement>('#site-domain')!
 const scanButton = document.querySelector<HTMLButtonElement>('#scan-button')!
@@ -26,6 +27,101 @@ let allowlist: string[] = []
 let activeProtectionCategories: ProtectionCategory[] = []
 const updateOrigin = 'https://suwenbox.netlify.app/*'
 const installedVersion = chrome.runtime.getManifest().version
+const grantedPermissions = new Set<string>()
+const grantedOrigins = new Set<string>()
+let permissionSnapshotReady = false
+
+function addPermissions(value: { permissions?: string[]; origins?: string[] }) {
+  for (const permission of value.permissions ?? []) grantedPermissions.add(permission)
+  for (const origin of value.origins ?? []) grantedOrigins.add(origin)
+}
+
+function removePermissions(value: { permissions?: string[]; origins?: string[] }) {
+  for (const permission of value.permissions ?? []) grantedPermissions.delete(permission)
+  for (const origin of value.origins ?? []) grantedOrigins.delete(origin)
+}
+
+chrome.permissions.getAll((current) => {
+  addPermissions(current)
+  permissionSnapshotReady = true
+})
+chrome.permissions.onAdded.addListener(addPermissions)
+chrome.permissions.onRemoved.addListener(removePermissions)
+
+function permissionAlreadyGranted(permissions: string[], origins: string[]): boolean {
+  return permissions.every((permission) => grantedPermissions.has(permission))
+    && origins.every((origin) => grantedOrigins.has(origin))
+}
+
+function showPermissionFeedback(message: string) {
+  const feedback = document.querySelector<HTMLElement>('#permission-feedback')
+  if (!feedback) return
+  feedback.textContent = message
+  feedback.hidden = false
+  feedback.classList.remove('permission-feedback--visible')
+  requestAnimationFrame(() => feedback.classList.add('permission-feedback--visible'))
+  window.setTimeout(() => {
+    feedback.classList.remove('permission-feedback--visible')
+    window.setTimeout(() => { feedback.hidden = true }, 180)
+  }, 2400)
+}
+
+function requestOptionalAccess(
+  permissions: string[],
+  origins: string[],
+  details: DialogOptions,
+): Promise<boolean> {
+  if (!permissionSnapshotReady) return Promise.resolve(false)
+  const alreadyGranted = permissionAlreadyGranted(permissions, origins)
+  const dialogOptions = alreadyGranted
+    ? {
+      ...details,
+      kind: 'confirmation' as const,
+      title: details.title.replace(/^(Allow|Enable|Check for)/, 'Continue with'),
+      facts: details.facts.map((fact) => fact.label === 'Requested access'
+        ? { ...fact, value: 'Already granted; no permission request will be repeated.' }
+        : fact),
+      allowLabel: 'Continue',
+    }
+    : details
+  return showDialog(dialogOptions, () => {
+    if (alreadyGranted) return true
+    return requestBrowserPermission(permissions, origins).then((granted) => {
+    if (granted) addPermissions({ permissions, origins })
+    return granted
+    })
+  }).then((granted) => {
+    if (granted) showPermissionFeedback('Access approved. SuwenBox will perform only the operation described above.')
+    return granted
+  })
+}
+
+function permissionOptions(
+  title: string,
+  permission: string,
+  reason: string,
+  access: string,
+  operation: string,
+  target: string,
+  privacy: string,
+  icon: NonNullable<DialogOptions['icon']> = 'shield',
+): DialogOptions {
+  return {
+    kind: 'permission',
+    title,
+    description: reason,
+    facts: [
+      { label: 'Requested access', value: permission },
+      { label: 'Information accessible', value: access },
+      { label: 'Operation', value: operation },
+      { label: 'Affected site', value: target },
+    ],
+    privacy,
+    allowLabel: 'Allow access',
+    denyLabel: 'Deny',
+    icon,
+  }
+}
 
 function renderUpdateState(saved: Record<string, unknown>, force = false) {
   const status = document.querySelector<HTMLElement>('#update-status')!
@@ -95,10 +191,22 @@ document.querySelector<HTMLInputElement>('#auto-update-checks')!.addEventListene
     chrome.storage.local.set({ autoUpdateChecks: false })
     return
   }
-  chrome.permissions.request({ origins: [updateOrigin] }, (granted) => {
-    if (chrome.runtime.lastError || !granted) {
+  const details = permissionOptions(
+    'Enable automatic update checks?',
+    'Optional access to suwenbox.netlify.app',
+    'SuwenBox can check public release information about once every 24 hours while this preference is enabled.',
+    'Only public extension version, release notes, and checksum metadata. The hosting provider may see standard connection details such as your IP address.',
+    'Fetch the static extension-version.json file; no scripts are downloaded or executed.',
+    'SuwenBox update service only. No active website tab is inspected.',
+    'Scan reports, page addresses, and browsing information are never included. You can turn checks off at any time.',
+    'update',
+  )
+  void requestOptionalAccess([], [updateOrigin], details).then((granted) => {
+    if (!granted) {
       preference.checked = false
-      document.querySelector<HTMLElement>('#update-status')!.textContent = 'Update checks remain off because SuwenBox site access was not granted.'
+      document.querySelector<HTMLElement>('#update-status')!.textContent = permissionSnapshotReady
+        ? 'Update checks remain off; SuwenBox site access was not granted.'
+        : 'Permission state is still loading. Try again shortly.'
       return
     }
     chrome.storage.local.set({ autoUpdateChecks: true, extensionUpdateRemindAt: 0 })
@@ -113,13 +221,25 @@ document.querySelector<HTMLButtonElement>('#check-updates')!.addEventListener('c
   const status = document.querySelector<HTMLElement>('#update-status')!
   const button = document.querySelector<HTMLButtonElement>('#check-updates')!
   button.disabled = true
-  status.textContent = 'Checking the public release metadata…'
-  chrome.permissions.request({ origins: [updateOrigin] }, (granted) => {
-    if (chrome.runtime.lastError || !granted) {
-      status.textContent = 'Could not check updates without access to the SuwenBox release metadata.'
+  const details = permissionOptions(
+    'Check for an extension update?',
+    'Optional access to suwenbox.netlify.app',
+    'This one-time request checks the public SuwenBox release metadata so the installed and latest versions can be compared.',
+    'Only public version, release notes, and checksum metadata. The hosting provider may see standard connection details such as your IP address.',
+    'Fetch a static JSON document from the fixed SuwenBox update URL. No executable code is downloaded.',
+    'SuwenBox update service only. No active website tab is inspected.',
+    'No scan results or browsing information are sent. Denying access leaves the installed extension unchanged.',
+    'update',
+  )
+  void requestOptionalAccess([], [updateOrigin], details).then((granted) => {
+    if (!granted) {
+      status.textContent = permissionSnapshotReady
+        ? 'Update check cancelled; no request was made.'
+        : 'Permission state is still loading. Try again shortly.'
       button.disabled = false
       return
     }
+    status.textContent = 'Checking the public release metadata…'
     chrome.runtime.sendMessage({ type: 'CHECK_EXTENSION_UPDATE' }, (reply) => {
       button.disabled = false
       if (chrome.runtime.lastError || !reply || typeof reply !== 'object') {
@@ -141,38 +261,58 @@ document.querySelector<HTMLButtonElement>('#start-live')!.addEventListener('clic
   const status = document.querySelector<HTMLElement>('#live-status')!
   const duration = Number(document.querySelector<HTMLSelectElement>('#live-duration')!.value)
   const button = document.querySelector<HTMLButtonElement>('#start-live')!
-  button.disabled = true
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const tab = tabs[0]
-    if (!tab?.id || !tab.url) {
-      status.textContent = 'No authorized website tab is available. Open a regular HTTP(S) page and start monitoring again.'
-      button.disabled = false
-      return
-    }
-    let session
-    try {
-      session = createLiveSession(tab.id, tab.url, duration)
-    } catch {
-      status.textContent = 'Live monitoring requires a regular HTTP(S) page and a supported observation duration.'
-      button.disabled = false
-      return
-    }
-    chrome.storage.session.set({ liveSession: session }, () => {
-      if (chrome.runtime.lastError) {
-        status.textContent = chrome.runtime.lastError.message ?? 'Could not initialize a temporary live session.'
+  const details = permissionOptions(
+    'Authorize Live Scan for this tab?',
+    'Selected-tab observation through activeTab and scripting',
+    'Live Scan observes the chosen page only after this explicit confirmation and for the duration you selected.',
+    'Resource hostnames, resource types, and timestamps exposed by browser performance APIs. Not page text, credentials, cookies, request bodies, or complete URLs.',
+    `Start a ${duration}-second local observation; the session stops when it expires, you stop it, the tab closes, the report closes, or its origin changes.`,
+    'The currently selected HTTP(S) website tab only.',
+    'No additional browser permission prompt is being imitated. Restricted tabs cannot be observed, and denying here starts no scan.',
+    'live',
+  )
+  void showDialog({ ...details, kind: 'authorization', allowLabel: 'Start Live Scan', denyLabel: 'Not now' }, () => new Promise<boolean>((resolve) => {
+    button.disabled = true
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs[0]
+      if (!tab?.id || !tab.url) {
+        status.textContent = 'No authorized website tab is available. Open a regular HTTP(S) page and start monitoring again.'
         button.disabled = false
+        resolve(false)
         return
       }
-      chrome.tabs.create({ url: chrome.runtime.getURL('live.html') }, () => {
+      let session
+      try {
+        session = createLiveSession(tab.id, tab.url, duration)
+      } catch {
+        status.textContent = 'Live monitoring requires a regular HTTP(S) page and a supported observation duration.'
+        button.disabled = false
+        resolve(false)
+        return
+      }
+      chrome.storage.session.set({ liveSession: session }, () => {
         if (chrome.runtime.lastError) {
-          void chrome.storage.session.remove(['liveSession'])
-          status.textContent = chrome.runtime.lastError.message ?? 'Could not open the live monitoring dashboard.'
+          status.textContent = chrome.runtime.lastError.message ?? 'Could not initialize a temporary live session.'
           button.disabled = false
-        } else {
-          status.textContent = 'Live monitoring dashboard opened for the selected tab.'
+          resolve(false)
+          return
         }
+        chrome.tabs.create({ url: chrome.runtime.getURL('live.html') }, () => {
+          if (chrome.runtime.lastError) {
+            void chrome.storage.session.remove(['liveSession'])
+            status.textContent = chrome.runtime.lastError.message ?? 'Could not open the live monitoring dashboard.'
+            button.disabled = false
+            resolve(false)
+          } else {
+            status.textContent = 'Live monitoring dashboard opened for the selected tab.'
+            resolve(true)
+          }
+        })
       })
     })
+  })).then((authorized) => {
+    if (authorized) showPermissionFeedback('Live Scan authorized for the selected tab only.')
+    if (!authorized) button.disabled = false
   })
 })
 
@@ -237,28 +377,47 @@ document.querySelector<HTMLButtonElement>('#cleanup-button')!.addEventListener('
     return
   }
 
-  const permissionPattern = `${new URL(selectedOrigin).protocol}//${new URL(selectedOrigin).host}/*`
+  const selectedUrl = new URL(selectedOrigin)
+  const permissionPattern = `${selectedUrl.protocol}//${selectedUrl.hostname}/*`
   const originToClean = selectedOrigin
-  chrome.permissions.request({ permissions: ['browsingData'], origins: [permissionPattern] }, (granted) => {
-    if (chrome.runtime.lastError) {
-      status.textContent = chrome.runtime.lastError.message ?? 'The browser could not grant cleanup permission.'
-      return
-    }
+  const permissionDetails = permissionOptions(
+    'Allow selected-site cleanup access?',
+    'Optional browsingData and exact-site access',
+    'These permissions let SuwenBox remove only the data categories you selected, but permission approval alone does not delete anything.',
+    'The browser’s data-removal API for the displayed origin. Cookie values, passwords, bookmarks, and browsing history are not read or removed.',
+    `Prepare origin-scoped removal for: ${categories.join(', ')}.`,
+    originToClean,
+    'Cookie data may be scoped to related subdomains by the browser. You will review a separate deletion confirmation before any cleanup begins.',
+    selection.cookies ? 'cookies' : 'cleanup',
+  )
+  void (async () => {
+    const granted = await requestOptionalAccess(['browsingData'], [permissionPattern], permissionDetails)
     if (!granted) {
-      status.textContent = 'Cleanup permission was not granted; no website data was changed.'
+      status.textContent = permissionSnapshotReady
+        ? 'Cleanup permission was denied or cancelled; no website data was changed.'
+        : 'Permission state is still loading. Try again shortly.'
       return
     }
 
-    const consequence = [
-      `Website origin: ${originToClean}`,
-      `Selected data: ${categories.join(', ')}`,
-      'This may log you out or remove unsaved website data.',
-      selection.cookies ? 'Cookie deletion may affect related subdomains or sessions.' : '',
-      'Passwords, bookmarks, and browsing history are not included.',
-      'Continue with cleanup?',
-    ].filter(Boolean).join('\n')
-    if (!window.confirm(consequence)) {
-      status.textContent = 'Cleanup cancelled. No site data was removed. Optional permissions can be removed in browser extension settings.'
+    const confirmation: DialogOptions = {
+      kind: 'warning',
+      title: 'Confirm website data deletion',
+      description: 'This action cannot be undone. Permission approval and deletion confirmation are separate; nothing has been removed yet.',
+      facts: [
+        { label: 'Selected website', value: originToClean },
+        { label: 'Data categories', value: categories.join(', ') },
+        { label: 'Deletion scope', value: 'Selected browser data for this origin only; no browser-wide fallback.' },
+        { label: 'Potential consequences', value: `May log you out or remove unsaved site data.${selection.cookies ? ' Cookie removal may affect related subdomains or sessions.' : ''}` },
+      ],
+      privacy: 'Passwords, bookmarks, and browsing history are excluded. Data already held by external companies is unaffected.',
+      allowLabel: 'Confirm deletion',
+      denyLabel: 'Cancel',
+      destructive: true,
+      icon: selection.cookies ? 'cookies' : 'cleanup',
+    }
+    const confirmed = await showDialog(confirmation, () => true)
+    if (!confirmed) {
+      status.textContent = 'Cleanup cancelled. No site data was removed.'
       return
     }
 
@@ -299,7 +458,7 @@ document.querySelector<HTMLButtonElement>('#cleanup-button')!.addEventListener('
       }
       runNext()
     })
-  })
+  })()
 })
 
 chrome.storage.local.get(['historyEnabled', 'historyRetentionDays'], (settings) => {
@@ -459,16 +618,38 @@ document.querySelector<HTMLButtonElement>('#enable-protection')!.addEventListene
     protectionStatus.textContent = 'Select at least one category. No blocking rules were enabled.'
     return
   }
-  chrome.permissions.request({ permissions: ['declarativeNetRequest'] }, (granted) => {
-    if (chrome.runtime.lastError) {
-      protectionStatus.textContent = chrome.runtime.lastError.message ?? 'The browser could not grant blocking permission.'
-      return
-    }
+  const permissionDetails = permissionOptions(
+    'Allow optional tracker-blocking access?',
+    'declarativeNetRequest permission',
+    'This permission allows SuwenBox to install the local blocking rules for the categories you selected.',
+    'Network request destination domains needed to apply selected rules. It does not grant page-content, credential, or browsing-history access.',
+    `Prepare local blocking rules for: ${categories.join(', ')}.`,
+    'Selected tracker categories across websites; configured exceptions are excluded.',
+    'Blocking is optional, may affect site features, and can be disabled here. Browser request details are not collected by SuwenBox.',
+    'blocking',
+  )
+  void requestOptionalAccess(['declarativeNetRequest'], [], permissionDetails).then(async (granted) => {
     if (!granted) {
-      protectionStatus.textContent = 'Blocking permission was not granted. Protection remains off.'
+      protectionStatus.textContent = permissionSnapshotReady
+        ? 'Blocking permission was denied or cancelled. Protection remains unchanged.'
+        : 'Permission state is still loading. Try again shortly.'
       return
     }
-    if (!window.confirm('Blocking can break sign-in, embeds, analytics, or other site features. You can disable it here at any time. Enable only the selected local tracker rules?')) {
+    const confirmed = await showDialog({
+      kind: 'warning',
+      title: 'Apply selected tracker protection?',
+      description: 'This changes local request-blocking rules. No rules have been changed yet.',
+      facts: [
+        { label: 'Categories', value: categories.join(', ') },
+        { label: 'Coverage', value: 'Locally bundled tracker domains only; it is not comprehensive.' },
+        { label: 'Possible effects', value: 'Sign-in, embeds, media, or other website features may break.' },
+        { label: 'Exceptions', value: allowlist.length ? allowlist.join(', ') : 'No website exceptions configured.' },
+      ],
+      privacy: 'This is not the browser’s native permission prompt. Denying cancels without changing rules; you can disable protection at any time.',
+      allowLabel: 'Apply protection',
+      denyLabel: 'Cancel',
+    }, () => true)
+    if (!confirmed) {
       protectionStatus.textContent = 'Protection setup cancelled. Blocking rules were not changed.'
       return
     }
@@ -481,12 +662,25 @@ document.querySelector<HTMLButtonElement>('#disable-protection')!.addEventListen
 })
 
 document.querySelector<HTMLButtonElement>('#reset-protection')!.addEventListener('click', () => {
-  if (!window.confirm('Disable SuwenBox blocking rules and clear category selections and site exceptions?')) return
-  applyProtection([], [], false)
-  allowlist = []
-  activeProtectionCategories = []
-  for (const input of protectionInputs) input.checked = false
-  chrome.storage.local.remove(['protectionAllowlist'], renderAllowlist)
+  void showDialog({
+    kind: 'confirmation',
+    title: 'Reset protection settings?',
+    description: 'This will disable SuwenBox rules and remove your locally saved category and exception selections.',
+    facts: [
+      { label: 'Affected settings', value: 'SuwenBox blocking rules, selected categories, and website exceptions.' },
+      { label: 'Not affected', value: 'Browser website data, scan reports, passwords, bookmarks, and browser settings.' },
+    ],
+    privacy: 'No data is deleted from websites. You can configure protection again later.',
+    allowLabel: 'Reset settings',
+    denyLabel: 'Keep settings',
+  }, () => true).then((confirmed) => {
+    if (!confirmed) return
+    applyProtection([], [], false)
+    allowlist = []
+    activeProtectionCategories = []
+    for (const input of protectionInputs) input.checked = false
+    chrome.storage.local.remove(['protectionAllowlist'], renderAllowlist)
+  })
 })
 
 scanButton.addEventListener('click', () => {
@@ -545,14 +739,29 @@ document.querySelector<HTMLButtonElement>('#open-report')!.addEventListener('cli
 })
 
 document.querySelector<HTMLButtonElement>('#clear-data')!.addEventListener('click', () => {
-  if (!window.confirm('Delete saved SuwenBox scan reports and history? Tracker-protection preferences and browser website data will remain.')) return
-  chrome.storage.local.remove(['scanHistory', 'savedScan', 'historyEnabled', 'historyRetentionDays'], () => {
-    chrome.storage.session.remove(['currentScan'], () => {
-      reportInput.checked = false
-      retentionSelect.disabled = true
-      resultsElement.hidden = true
-      latestReport = undefined
-      statusElement.textContent = 'Saved SuwenBox reports were deleted.'
+  void showDialog({
+    kind: 'warning',
+    title: 'Delete saved SuwenBox reports?',
+    description: 'This removes only locally stored SuwenBox scan reports and history.',
+    facts: [
+      { label: 'Affected data', value: 'Saved scan history and temporary current report.' },
+      { label: 'Not affected', value: 'Tracker-protection preferences and browser website data.' },
+    ],
+    privacy: 'Passwords, bookmarks, and browsing history are never part of SuwenBox reports.',
+    allowLabel: 'Delete reports',
+    denyLabel: 'Cancel',
+    destructive: true,
+    icon: 'reports',
+  }, () => true).then((confirmed) => {
+    if (!confirmed) return
+    chrome.storage.local.remove(['scanHistory', 'savedScan', 'historyEnabled', 'historyRetentionDays'], () => {
+      chrome.storage.session.remove(['currentScan'], () => {
+        reportInput.checked = false
+        retentionSelect.disabled = true
+        resultsElement.hidden = true
+        latestReport = undefined
+        statusElement.textContent = 'Saved SuwenBox reports were deleted.'
+      })
     })
   })
 })

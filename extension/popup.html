@@ -108,6 +108,30 @@
       <button id="clear-data" class="text-button" type="button">Delete saved SuwenBox reports</button>
       <footer>No telemetry · update requests are opt-in · scan results stay local</footer>
     </main>
+    <p id="permission-feedback" class="permission-feedback" role="status" aria-live="polite" hidden></p>
+    <div id="permission-dialog-backdrop" class="permission-dialog-backdrop" hidden>
+      <section id="permission-dialog" class="permission-dialog" role="dialog" aria-modal="true" aria-labelledby="permission-dialog-title" aria-describedby="permission-dialog-description" tabindex="-1">
+        <div class="permission-orbit" aria-hidden="true"></div>
+        <div class="permission-emblem" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M24 5 39 11v11c0 10-6 17-15 21C15 39 9 32 9 22V11l15-6Z"/><path d="m17 23 5 5 10-11"/></svg>
+        </div>
+        <p class="permission-brand"><span class="brand-mark" aria-hidden="true">S</span> SUWENBOX PRIVACY SHIELD</p>
+        <span id="permission-dialog-kind" class="permission-kind">OPTIONAL PERMISSION</span>
+        <h2 id="permission-dialog-title"></h2>
+        <p id="permission-dialog-description" class="permission-description"></p>
+        <dl id="permission-dialog-facts" class="permission-facts"></dl>
+        <p id="permission-dialog-privacy" class="permission-privacy"></p>
+        <p id="permission-dialog-status" class="permission-dialog-status" role="status" aria-live="polite" hidden></p>
+        <div class="permission-actions">
+          <button id="permission-deny" class="permission-deny" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg><span>Deny</span>
+          </button>
+          <button id="permission-allow" class="permission-allow" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-9"/></svg><span>Allow</span>
+          </button>
+        </div>
+      </section>
+    </div>
     <script type="module" src="src/popup.js"></script>
   </body>
 </html>

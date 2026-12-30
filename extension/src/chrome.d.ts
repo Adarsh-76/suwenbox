@@ -59,6 +59,9 @@ declare const chrome: {
     request(permissions: { permissions?: string[]; origins?: string[] }, callback: (granted: boolean) => void): void
     contains(permissions: { permissions?: string[]; origins?: string[] }, callback: (contains: boolean) => void): void
     remove(permissions: { permissions?: string[]; origins?: string[] }, callback: (removed: boolean) => void): void
+    getAll(callback: (permissions: { permissions?: string[]; origins?: string[] }) => void): void
+    onAdded: { addListener(callback: (permissions: { permissions?: string[]; origins?: string[] }) => void): void }
+    onRemoved: { addListener(callback: (permissions: { permissions?: string[]; origins?: string[] }) => void): void }
   }
   storage: {
     local: ExtensionStorageArea
