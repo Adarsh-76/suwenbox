@@ -99,20 +99,23 @@ export default function SignalArt({
         new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
       )
       const material = new THREE.PointsMaterial({
-        color: light ? '#087052' : '#78ffcb',
+        color: light ? '#66645F' : '#D6D4CE',
         size: 0.017,
         transparent: true,
         opacity: 0.85,
         depthWrite: false,
-        blending: light ? THREE.NormalBlending : THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
       })
       const points = new THREE.Points(geometry, material)
       points.frustumCulled = false
       group.add(points)
+      const nodeGeometry = new THREE.BufferGeometry().setFromPoints(nodes)
+      const nodeMaterial = new THREE.PointsMaterial({ color: light ? '#935025' : '#D79462', size: .045, transparent: true, opacity: 0, depthWrite: false })
+      group.add(new THREE.Points(nodeGeometry, nodeMaterial))
       const dustGeometry = new THREE.BufferGeometry()
       dustGeometry.setAttribute('position', new THREE.BufferAttribute(scatter.slice(0, 600), 3))
       const dustMaterial = new THREE.PointsMaterial({
-        color: '#70cfae',
+        color: light ? '#66645F' : '#D6D4CE',
         size: 0.012,
         opacity: 0.3,
         transparent: true,
@@ -186,6 +189,7 @@ export default function SignalArt({
           }
         }
         geometry.attributes.position.needsUpdate = true
+        nodeMaterial.opacity = Math.max(0, 1 - Math.abs(p - 1.5) / .8) * .9
         group.rotation.y +=
           (pointer.x * 0.14 + Math.sin(p * Math.PI) * 0.32 - group.rotation.y) * 0.04
         group.rotation.x += (-pointer.y * 0.08 - group.rotation.x) * 0.04
@@ -227,6 +231,7 @@ export default function SignalArt({
         document.removeEventListener('pointerleave', leave)
         document.removeEventListener('visibilitychange', resume)
         renderer.domElement.removeEventListener('webglcontextlost', lost)
+        nodeGeometry.dispose(); nodeMaterial.dispose()
         geometry.dispose()
         material.dispose()
         dustGeometry.dispose()

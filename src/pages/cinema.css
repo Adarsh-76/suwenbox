@@ -12,7 +12,7 @@ html:has(.cinema) {
   position: relative;
   overflow: clip;
   color: var(--text);
-  background: #060b09;
+  background: var(--bg);
 }
 .app--light .cinema {
   background: var(--bg);
@@ -76,10 +76,10 @@ html:has(.cinema) {
   min-height: 68px;
   padding: 8px 13px 8px 22px;
   border: 1px solid var(--stroke-strong);
-  border-radius: 18px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--bg) 80%, transparent);
-  backdrop-filter: blur(24px);
-  box-shadow: 0 10px 45px #0002;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 .sb-bar .brand {
   margin-right: auto;
@@ -94,7 +94,7 @@ html:has(.cinema) {
 .cinema .sb-menu {
   padding: 0 16px;
   border: 1px solid var(--stroke-strong);
-  border-radius: 10px;
+  border-radius: 4px;
   font-size: 14px;
 }
 .sb-nav-progress {
@@ -106,7 +106,7 @@ html:has(.cinema) {
   background: var(--accent);
   transform: scaleX(var(--scroll));
   transform-origin: left;
-  box-shadow: 0 0 10px var(--accent);
+  box-shadow: none;
 }
 .cinema dialog {
   inset: 0;
@@ -180,7 +180,7 @@ body:has(.cinema dialog[open]) {
   display: grid;
   grid-template-columns: 53% 47%;
   padding-inline: var(--edge);
-  background: radial-gradient(ellipse at 80% 12%, #125b3e20, transparent 35%);
+  background: transparent;
 }
 .sb-story > section {
   grid-column: 1;
@@ -210,7 +210,7 @@ body:has(.cinema dialog[open]) {
   height: min(55vw, 85svh, 900px);
   flex: none;
   color: var(--accent);
-  background: radial-gradient(ellipse, #3cffad0a, transparent 65%);
+  background: transparent;
 }
 .signal-art canvas,
 .signal-fallback {
@@ -220,7 +220,7 @@ body:has(.cinema dialog[open]) {
   height: 100%;
 }
 .signal-art canvas {
-  filter: drop-shadow(0 0 4px #6affb544);
+  filter: none;
 }
 .signal-ready .signal-fallback {
   visibility: hidden;
@@ -251,7 +251,7 @@ body:has(.cinema dialog[open]) {
   height: 5px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 20px var(--accent);
+  box-shadow: none;
 }
 .sb-art-placeholder {
   color: var(--accent);
@@ -331,10 +331,10 @@ body:has(.cinema dialog[open]) {
   min-height: 52px;
   display: inline-flex;
   padding: 15px 23px;
-  border: 1px solid #b0ffd333;
+  border: 1px solid var(--stroke);
   background: var(--accent);
   color: var(--accent-ink);
-  border-radius: 9px;
+  border-radius: 4px;
   font-size: 14px;
   font-weight: 650;
   gap: 22px;
@@ -342,7 +342,7 @@ body:has(.cinema dialog[open]) {
 .cinema .sb-cta:hover {
   color: var(--accent-ink);
   background: var(--accent-strong);
-  box-shadow: 0 0 32px #65d9a122;
+  box-shadow: none;
 }
 .cinema .sb-cta:disabled {
   opacity: 0.6;
@@ -382,7 +382,7 @@ body:has(.cinema dialog[open]) {
   height: 24px;
   width: 14px;
   border: 1px solid var(--quiet);
-  border-radius: 9px;
+  border-radius: 4px;
   position: relative;
 }
 .sb-scroll-mark:after {
@@ -431,7 +431,7 @@ body:has(.cinema dialog[open]) {
 .sb-scan-section {
   padding: 100px var(--edge) 130px;
   border-top: 1px solid var(--stroke);
-  background: radial-gradient(ellipse at 50% 60%, #1a69451a, transparent 65%);
+  background: transparent;
 }
 .sb-section-heading {
   display: flex;
@@ -446,9 +446,9 @@ body:has(.cinema dialog[open]) {
 .sb-scanner {
   border: 1px solid var(--line);
   background: var(--bg-raised);
-  border-radius: 18px;
+  border-radius: 4px;
   padding: 28px 34px;
-  box-shadow: 0 30px 100px #0002;
+  box-shadow: none;
 }
 .sb-scanner-bar {
   display: flex;
@@ -610,8 +610,8 @@ body:has(.cinema dialog[open]) {
 .sb-browser {
   background: var(--bg);
   border: 1px solid var(--stroke-strong);
-  border-radius: 13px;
-  box-shadow: 20px 40px 100px #0004;
+  border-radius: 4px;
+  box-shadow: none;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, -7deg));
   transition:
     transform 0.25s,
@@ -689,7 +689,7 @@ body:has(.cinema dialog[open]) {
   height: 4px;
   width: 10px;
   top: -2px;
-  background: #d5ad7c;
+  background: var(--accent);
   animation: sb-request 2s linear infinite;
 }
 .sb-demo-flow svg {
@@ -700,7 +700,7 @@ body:has(.cinema dialog[open]) {
 }
 .sb-browser--protected .sb-demo-flow svg {
   color: var(--accent);
-  filter: drop-shadow(0 0 15px #65d9a155);
+  filter: none;
 }
 .sb-browser--protected .sb-demo-flow i:last-of-type:after {
   opacity: 0;
@@ -738,7 +738,7 @@ body:has(.cinema dialog[open]) {
   position: absolute;
   width: 48px;
   height: 27px;
-  border-radius: 20px;
+  border-radius: 4px;
   background: var(--stroke-strong);
   transition: background 0.3s;
 }
@@ -872,7 +872,7 @@ body:has(.cinema dialog[open]) {
 @keyframes sb-logo {
   from {
     transform: rotate(-90deg) scale(0.6);
-    filter: drop-shadow(0 0 25px var(--accent));
+    filter: none;
   }
   to {
     transform: none;
@@ -934,7 +934,7 @@ body:has(.cinema dialog[open]) {
   .sb-bar {
     top: 12px;
     min-height: 60px;
-    border-radius: 14px;
+    border-radius: 4px;
     padding: 6px 9px 6px 14px;
   }
   .sb-bar nav {
@@ -978,7 +978,7 @@ body:has(.cinema dialog[open]) {
     grid-column: 1;
   }
   .sb-story section:not(.sb-first) {
-    background: linear-gradient(transparent 40%, var(--bg) 80%);
+    background: transparent;
   }
   .sb-story > .sb-first {
     padding-top: 47svh;
@@ -1132,3 +1132,16 @@ body:has(.cinema dialog[open]) {
     display: none !important;
   }
 }
+
+.sb-bar { background: var(--bg); border-radius: 4px; }
+.cinema em { color: var(--text); }
+.sb-tag, .sb-mono { color: var(--muted); }
+.signal-art { color: var(--particle); }
+.signal-orbit { border-color: var(--stroke); }
+.signal-orbit:after, .sb-small-line, .sb-categories i { background: var(--particle); }
+.sb-gauge .sb-gauge-value { stroke: var(--particle); }
+.sb-browser--protected .sb-demo-flow svg { color: var(--particle); }
+.cinema .sb-cta { border-radius: 3px; }
+.cinema :is(h1,h2) { letter-spacing: -.05em; }
+.sb-panel { padding-block: clamp(80px,11vw,160px); }
+@media(max-width:800px) { .sb-story section > div { background: var(--bg); padding-block: 20px; } }
