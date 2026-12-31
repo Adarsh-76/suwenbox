@@ -167,8 +167,8 @@ export default function LandingPage({
             <SignalArt light={light} skip={skip} onIntroComplete={finishIntro} />
           </Suspense>
           <div className="sb-art-caption">
-            <span>SYNTHETIC IDENTITY / PARTICLE STUDY</span>
-            <span>Not biometric data</span>
+            <span>Illustrative artwork</span>
+            
           </div>
         </div>
         <section className="sb-first">

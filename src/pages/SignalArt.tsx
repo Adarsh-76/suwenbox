@@ -1,3 +1,4 @@
+import { fingerprintRidges } from './fingerprintRidges'
 import { useEffect, useRef, type RefObject } from 'react'
 
 /** Synthetic geometry only; no device or biometric data is sampled. */
@@ -64,20 +65,14 @@ export default function SignalArt({
       shield.bezierCurveTo(-0.9, -1.8, -1.8, -0.5, -1.65, 1.45)
       shield.quadraticCurveTo(-0.9, 1.5, 0, 2.1)
       const outline = shield.getPoints(240)
+      const ridgePoints = fingerprintRidges().flat()
+      const { createObjects } = await import('./realisticObjects')
+      if (disposed || current !== generation) { renderer.dispose(); renderer.domElement.remove(); return }
+      const objects = createObjects(renderer, shield, innerWidth < 800)
+      group.add(objects.root)
       for (let i = 0; i < count; i++) {
-        const o = i * 3,
-          a = random() * Math.PI * 2
-        const r = 0.12 + Math.floor(random() * 32) * 0.055
-        const x = r * Math.cos(a),
-          y = r * 1.35 * Math.sin(a)
-        targets[0].set(
-          [
-            x + 0.16 * Math.sin(y * 2) - y * 0.15,
-            y + 0.22 * Math.sin(x * 2),
-            0.4 * Math.sqrt(Math.max(0, 1 - r / 2)),
-          ],
-          o,
-        )
+        const o = i * 3
+        targets[0].set(ridgePoints[Math.floor(i / count * ridgePoints.length)], o)
         const sy = 1 - (2 * (i + 0.5)) / count,
           sr = Math.sqrt(1 - sy * sy),
           sa = i * 2.39996
@@ -189,12 +184,13 @@ export default function SignalArt({
           }
         }
         geometry.attributes.position.needsUpdate = true
-        nodeMaterial.opacity = Math.max(0, 1 - Math.abs(p - 1.5) / .8) * .9
+        nodeMaterial.opacity = 0
         group.rotation.y +=
           (pointer.x * 0.14 + Math.sin(p * Math.PI) * 0.32 - group.rotation.y) * 0.04
         group.rotation.x += (-pointer.y * 0.08 - group.rotation.x) * 0.04
         camera.position.z = 8 - Math.sin((p * Math.PI) / 4) * 0.6
-        material.opacity = 0.85 * (1 - Math.max(0, p - 3))
+        const solid = objects.update(p, time)
+        material.opacity = 0.85 * (1 - Math.max(0, p - 3)) * (1 - solid)
         dust.rotation.z = time * 0.000012
         renderer.render(scene, camera)
         frame = requestAnimationFrame(draw)
@@ -231,6 +227,7 @@ export default function SignalArt({
         document.removeEventListener('pointerleave', leave)
         document.removeEventListener('visibilitychange', resume)
         renderer.domElement.removeEventListener('webglcontextlost', lost)
+        objects.dispose()
         nodeGeometry.dispose(); nodeMaterial.dispose()
         geometry.dispose()
         material.dispose()
@@ -259,18 +256,7 @@ export default function SignalArt({
   return (
     <div ref={host} className="signal-art" aria-hidden="true">
       <svg className="signal-fallback" viewBox="-260 -300 520 600">
-        {Array.from({ length: 30 }, (_, i) => (
-          <ellipse
-            key={i}
-            rx={12 + i * 5.8}
-            ry={18 + i * 7.8}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeDasharray="1 4"
-            transform="rotate(-17)"
-          />
-        ))}
+        {fingerprintRidges().map((ridge, i) => <path key={i} d={ridge.map((p,j) => `${j ? 'L' : 'M'}${p[0]*100},${-p[1]*100}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="1.3" />)}
       </svg>
       <div className="signal-orbit" />
       <div className="signal-orbit signal-orbit--outer" />
