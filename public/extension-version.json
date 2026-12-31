@@ -8,7 +8,7 @@
     "Serialize background protection changes to avoid conflicts with startup reconciliation and concurrent popup actions."
   ],
   "downloadUrl": "https://suwenbox.netlify.app/downloads/suwenbox-privacy-shield.zip",
-  "sha256": "114393b1e1b4bb2e434cd04360d6e178f46888c82420e8f9c4189532c04e208d",
+  "sha256": "20378fd3ddcee3658cabc4d22541a0505539fdc0934c5cfc1b7060c6bf4a8abb",
   "releases": [
     {
       "version": "1.2.3",
@@ -69,5 +69,5 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T06:31:24.927Z"
+  "generatedAt": "2026-12-30T14:20:58.642Z"
 }

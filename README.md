@@ -38,6 +38,12 @@ See [the Phase 2 checklist](PHASE2_COMPLETION.md) and [Phase 3 checklist](PHASE3
 
 ## Development
 
+### Cinematic homepage
+
+The homepage uses locally bundled Three.js and GSAP ScrollTrigger for a reversible fingerprint → globe → network → shield particle story. CSS sticky positioning pins the visual without blocking native scrolling. Rendering pauses when offscreen or hidden, and GPU resources and listeners are released on navigation. Mobile uses fewer particles and a capped pixel ratio; reduced-motion and unavailable WebGL use a static SVG fallback. The intro never blocks the page and can be skipped.
+
+The homepage's scan panel calls the existing local scanner only after a user action. Its circular indicator measures readable checks, not a privacy score. The interactive browser mockup is a labeled simulation and never changes extension state. Extension permissions, scanning, and blocking logic are unchanged.
+
 ```sh
 npm ci
 npm run dev
